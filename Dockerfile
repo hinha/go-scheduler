@@ -13,8 +13,8 @@ RUN go mod download
 # Copy source code
 COPY . .
 
-# Build the binary
-RUN CGO_ENABLED=0 GOOS=linux go build -o github.com/hinha/go-scheduler .
+# Build the binary from cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -o server ./cmd/server
 
 # Final image
 FROM alpine:latest
@@ -25,10 +25,10 @@ RUN apk --no-cache add ca-certificates
 WORKDIR /root/
 
 # Copy the binary from the builder stage
-COPY --from=builder /app/github.com/hinha/go-scheduler .
+COPY --from=builder /app/server .
 
 # Expose port
 EXPOSE 8080
 
 # Run the binary
-CMD ["./github.com/hinha/go-scheduler"]
+CMD ["./server"]

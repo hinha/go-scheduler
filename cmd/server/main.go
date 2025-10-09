@@ -10,14 +10,14 @@ import (
 	"time"
 
 	"github.com/hibiken/asynq"
-	"github.com/hinha/go-scheduler/domain"
-	"github.com/hinha/go-scheduler/infrastructure/config"
-	"github.com/hinha/go-scheduler/infrastructure/database"
-	"github.com/hinha/go-scheduler/infrastructure/redis"
-	"github.com/hinha/go-scheduler/interface/http"
-	"github.com/hinha/go-scheduler/interface/scheduler"
-	"github.com/hinha/go-scheduler/interface/worker"
-	"github.com/hinha/go-scheduler/usecase"
+	"github.com/hinha/go-scheduler/internal/domain"
+	"github.com/hinha/go-scheduler/internal/delivery/http"
+	"github.com/hinha/go-scheduler/internal/delivery/scheduler"
+	"github.com/hinha/go-scheduler/internal/delivery/worker"
+	"github.com/hinha/go-scheduler/internal/repository/postgres"
+	"github.com/hinha/go-scheduler/internal/repository/redis"
+	"github.com/hinha/go-scheduler/internal/usecase"
+	"github.com/hinha/go-scheduler/pkg/config"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	"go.uber.org/zap"
@@ -35,7 +35,7 @@ func main() {
 	defer logger.Sync()
 
 	// Initialize database
-	db, err := database.NewDBPool(&database.DBConfig{
+	db, err := postgres.NewDBPool(&postgres.DBConfig{
 		DSN: cfg.Postgres.DSN, // Use DSN from the config
 	})
 	if err != nil {
@@ -44,8 +44,8 @@ func main() {
 	defer db.Close()
 
 	// Initialize repositories
-	scheduleRepo := database.NewPostgresScheduleRepository(db)
-	executionRepo := database.NewPostgresExecutionRepository(db)
+	scheduleRepo := postgres.NewPostgresScheduleRepository(db)
+	executionRepo := postgres.NewPostgresExecutionRepository(db)
 
 	// Initialize Asynq client and server
 	redisClient := asynq.NewClient(asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB})

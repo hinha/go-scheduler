@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/hinha/go-scheduler/domain"
+	"github.com/hinha/go-scheduler/internal/domain"
 )
 
 // RunNowScheduleUsecase handles running a schedule immediately

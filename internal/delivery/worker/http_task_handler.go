@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/hibiken/asynq"
-	"github.com/hinha/go-scheduler/domain"
+	"github.com/hinha/go-scheduler/internal/domain"
 	"go.uber.org/zap"
 )
 

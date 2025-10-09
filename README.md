@@ -16,21 +16,28 @@ A cloud-native scheduler service built with Go, following Clean Architecture pri
 
 ## Architecture
 
-This project follows Clean Architecture principles:
+This project follows Domain-Driven Design (DDD) and Clean Architecture principles:
 
 ```
 ┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   interface     │───▶│    usecase       │───▶│    domain       │
+│   delivery      │───▶│    usecase       │───▶│    domain       │
 │   (HTTP, Worker)│    │  (Business Logic)│    │  (Entities &   │
 └─────────────────┘    └──────────────────┘    │   Interfaces)   │
                                               └─────────────────┘
                                                        │
                                                        ▼
                                           ┌─────────────────────┐
-                                          │  infrastructure     │
-                                          │ (DB, Redis, Config) │
+                                          │   repository        │
+                                          │ (Postgres, Redis)   │
                                           └─────────────────────┘
 ```
+
+**Key Layers:**
+- **Domain**: Core business entities and rules (Schedule, Execution, etc.)
+- **Usecase**: Application-specific business logic
+- **Delivery**: External interfaces (HTTP API, Workers, Scheduler)
+- **Repository**: Data persistence implementations
+- **Config**: Shared configuration management
 
 ## Stack
 
@@ -101,17 +108,26 @@ The application can be configured via `configs/app.yaml` or environment variable
 
 ### Project Structure
 
+This project follows Domain-Driven Design (DDD) principles with a clean architecture:
+
 ```
-├── domain/              # Domain entities and interfaces
-├── usecase/             # Business logic
-├── interface/           # HTTP handlers, workers, scheduler
-│   ├── http/            # Echo handlers
-│   ├── worker/          # Asynq task handlers
-│   └── scheduler/       # Cron scheduler
-├── infrastructure/      # Database, Redis, config implementations
-├── configs/             # Configuration files
-├── migrations/          # Database migrations
-└── main.go              # Application entry point
+├── cmd/                    # Application entry points
+│   └── server/            # Main server application
+│       └── main.go        # Application bootstrap
+├── internal/              # Private application code
+│   ├── domain/           # Domain entities and business rules
+│   ├── usecase/          # Application business logic
+│   ├── delivery/         # Delivery/Interface layer
+│   │   ├── http/         # Echo HTTP handlers
+│   │   ├── worker/       # Asynq task handlers
+│   │   └── scheduler/    # Cron scheduler
+│   └── repository/       # Data persistence layer
+│       ├── postgres/     # PostgreSQL implementations
+│       └── redis/        # Redis implementations
+├── pkg/                   # Public libraries
+│   └── config/           # Configuration management
+├── configs/              # Configuration files
+└── migrations/           # Database migrations
 ```
 
 ## Contributing

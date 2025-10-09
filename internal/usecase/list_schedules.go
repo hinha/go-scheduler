@@ -2,7 +2,7 @@ package usecase
 
 import (
 	"context"
-	"github.com/hinha/go-scheduler/domain"
+	"github.com/hinha/go-scheduler/internal/domain"
 )
 
 // ListSchedulesUsecase handles listing schedules

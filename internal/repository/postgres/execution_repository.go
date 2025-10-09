@@ -1,10 +1,10 @@
-package database
+package postgres
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/hinha/go-scheduler/domain"
+	"github.com/hinha/go-scheduler/internal/domain"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
