@@ -1,0 +1,118 @@
+package configs
+
+import (
+	"fmt"
+	"log"
+	"path/filepath"
+
+	"github.com/spf13/viper"
+)
+
+// LoadConfig loads the application configuration using Viper
+func LoadConfig(configPath string) (*Config, error) {
+	var config Config
+
+	// Set up Viper
+	viper.SetConfigName("app") // name of config file (without extension)
+	viper.SetConfigType("yaml")
+
+	// Add the path where Viper should look for the config file
+	if configPath != "" {
+		viper.AddConfigPath(filepath.Dir(configPath))
+	} else {
+		viper.AddConfigPath(".")
+		viper.AddConfigPath("configs")
+	}
+
+	// Set default values
+	setDefaults()
+
+	// Read the configuration file
+	if err := viper.ReadInConfig(); err != nil {
+		return nil, fmt.Errorf("error reading config file: %w", err)
+	}
+
+	// Unmarshal the configuration into the Config struct
+	if err := viper.Unmarshal(&config); err != nil {
+		return nil, fmt.Errorf("error unmarshaling config: %w", err)
+	}
+
+	return &config, nil
+}
+
+// LoadConfigWithDefaults loads the configuration and provides safe defaults
+func LoadConfigWithDefaults(configPath string) *Config {
+	config, err := LoadConfig(configPath)
+	if err != nil {
+		log.Printf("Error loading config: %v. Using default config.", err)
+		return DefaultConfig()
+	}
+	return config
+}
+
+// DefaultConfig returns a default configuration instance
+func DefaultConfig() *Config {
+	return &Config{
+		Server: ServerConfig{
+			HTTPAddr: ":8080",
+		},
+		Postgres: PostgresConfig{
+			DSN: "postgres://postgres:password@localhost:5432/scheduler?sslmode=disable",
+		},
+		Redis: RedisConfig{
+			Addr: "localhost:6379",
+			DB:   0,
+		},
+		Workers: WorkersConfig{
+			Concurrency: 20,
+			Queues: []string{
+				"default:10",
+				"acme:default=10",
+				"beta:default=10",
+			},
+		},
+		Security: SecurityConfig{
+			HMACKeyEnv: "SCHEDULER_HMAC_KEY",
+			AllowlistHosts: []string{
+				"api.example.com",
+				"hooks.example.com",
+			},
+		},
+		Observability: ObservabilityConfig{
+			PrometheusAddr:  ":9090",
+			AsynqmonEnabled: true,
+		},
+	}
+}
+
+// setDefaults sets default values for the configuration
+func setDefaults() {
+	// Server
+	viper.SetDefault("server.http_addr", ":8080")
+
+	// Postgres
+	viper.SetDefault("postgres.dsn", "postgres://postgres:password@localhost:5432/scheduler?sslmode=disable")
+
+	// Redis
+	viper.SetDefault("redis.addr", "localhost:6379")
+	viper.SetDefault("redis.db", 0)
+
+	// Workers
+	viper.SetDefault("workers.concurrency", 20)
+	viper.SetDefault("workers.queues", []string{
+		"default:10",
+		"acme:default=10",
+		"beta:default=10",
+	})
+
+	// Security
+	viper.SetDefault("security.hmac_key_env", "SCHEDULER_HMAC_KEY")
+	viper.SetDefault("security.allowlist_hosts", []string{
+		"api.example.com",
+		"hooks.example.com",
+	})
+
+	// Observability
+	viper.SetDefault("observability.prometheus_addr", ":9090")
+	viper.SetDefault("observability.asynqmon_enabled", true)
+}

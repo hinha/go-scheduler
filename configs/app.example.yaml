@@ -1,0 +1,26 @@
+server:
+  http_addr: ":8080"
+
+postgres:
+  dsn: "postgres://postgres:password@localhost:5432/scheduler?sslmode=disable"
+
+redis:
+  addr: "localhost:6379"
+  db: 0
+
+workers:
+  concurrency: 20
+  queues:
+    - "default:10"
+    - "acme:default=10"
+    - "beta:default=10"
+
+security:
+  hmac_key_env: "SCHEDULER_HMAC_KEY"
+  allowlist_hosts:
+    - "api.example.com"
+    - "hooks.example.com"
+
+observability:
+  prometheus_addr: ":9090"
+  asynqmon_enabled: true
