@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<migrations schema="scheduler" version="1">
+    <changeLog id="001_create_scheduler_tables"
+               kind="sql"
+               author="martin"
+               labels="create_table"
+               transactional="true">
+        <include file="./changeset/001_create_scheduler_tables.sql" relativeToChangelogFile="true" />
+        <includeDown file="./changeset/001_create_scheduler_tables.down.sql" relativeToChangelogFile="true"/>
+    </changeLog>
+    <changeLog id="002_create_execution_tables"
+               kind="sql"
+               author="martin"
+               labels="create_table"
+               transactional="true">
+        <include file="./changeset/002_create_execution_tables.sql" relativeToChangelogFile="true" />
+        <includeDown file="./changeset/002_create_execution_tables.down.sql" relativeToChangelogFile="true"/>
+    </changeLog>
+</migrations>
