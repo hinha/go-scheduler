@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -102,8 +103,16 @@ func NewDB(config *DBConfig, zapLogger *zap.Logger) (*gorm.DB, error) {
 	// Use DSN if provided, otherwise construct from individual parameters
 	if config.DSN != "" {
 		dsn = config.DSN
+		// Ensure search_path includes scheduler schema
+		if !strings.Contains(dsn, "search_path") {
+			separator := "?"
+			if strings.Contains(dsn, "?") {
+				separator = "&"
+			}
+			dsn = dsn + separator + "search_path=scheduler,public"
+		}
 	} else {
-		dsn = fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=%s",
+		dsn = fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=%s search_path=scheduler,public",
 			config.Host, config.Port, config.User, config.Password, config.DBName, config.SSLMode)
 	}
 
