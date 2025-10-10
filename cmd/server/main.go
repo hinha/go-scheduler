@@ -52,13 +52,19 @@ func main() {
 	defer logger.Sync()
 
 	// Initialize database
-	db, err := postgres.NewDBPool(&postgres.DBConfig{
+	db, err := postgres.NewDB(&postgres.DBConfig{
 		DSN: cfg.Postgres.DSN, // Use DSN from the config
-	})
+	}, logger)
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
-	defer db.Close()
+	
+	// Get underlying SQL database to close it later
+	sqlDB, err := db.DB()
+	if err != nil {
+		log.Fatal("Failed to get underlying database:", err)
+	}
+	defer sqlDB.Close()
 
 	// Initialize repositories
 	scheduleRepo := postgres.NewPostgresScheduleRepository(db)

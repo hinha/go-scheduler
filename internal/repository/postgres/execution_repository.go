@@ -5,131 +5,80 @@ import (
 	"fmt"
 
 	"github.com/hinha/go-scheduler/internal/domain"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"gorm.io/gorm"
 )
 
 // PostgresExecutionRepository implements the ExecutionRepository interface using PostgreSQL
 type PostgresExecutionRepository struct {
-	db *pgxpool.Pool
+	db *gorm.DB
 }
 
 // NewPostgresExecutionRepository creates a new PostgreSQL-based execution repository
-func NewPostgresExecutionRepository(db *pgxpool.Pool) *PostgresExecutionRepository {
+func NewPostgresExecutionRepository(db *gorm.DB) *PostgresExecutionRepository {
 	return &PostgresExecutionRepository{
 		db: db,
 	}
 }
 
 func (r *PostgresExecutionRepository) Create(ctx context.Context, execution *domain.Execution) error {
-	query := `
-		INSERT INTO executions (schedule_id, enqueued_at, started_at, finished_at, 
-			status, attempt, http_code, http_duration_ms, response_body, 
-			error_msg, worker_id, trace_id, source_type)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-		RETURNING id`
+	model := &ExecutionModel{}
+	model.FromDomain(execution)
 
-	var id int64
-	err := r.db.QueryRow(ctx, query,
-		execution.ScheduleID, execution.EnqueuedAt, execution.StartedAt,
-		execution.FinishedAt, execution.Status, execution.Attempt,
-		execution.HTTPCode, execution.HTTPDurationMs, execution.ResponseBody,
-		execution.ErrorMsg, execution.WorkerID, execution.TraceID,
-		execution.SourceType).Scan(&id)
-
-	if err != nil {
+	if err := r.db.WithContext(ctx).Create(model).Error; err != nil {
 		return fmt.Errorf("failed to create execution: %w", err)
 	}
 
-	execution.ID = id
+	execution.ID = model.ID
 	return nil
 }
 
 func (r *PostgresExecutionRepository) Update(ctx context.Context, execution *domain.Execution) error {
-	query := `
-		UPDATE executions 
-		SET started_at = $1, finished_at = $2, status = $3, attempt = $4, 
-			http_code = $5, http_duration_ms = $6, response_body = $7, 
-			error_msg = $8, worker_id = $9, trace_id = $10
-		WHERE id = $11`
+	model := &ExecutionModel{}
+	model.FromDomain(execution)
 
-	_, err := r.db.Exec(ctx, query,
-		execution.StartedAt, execution.FinishedAt, execution.Status,
-		execution.Attempt, execution.HTTPCode, execution.HTTPDurationMs,
-		execution.ResponseBody, execution.ErrorMsg, execution.WorkerID,
-		execution.TraceID, execution.ID)
-
-	if err != nil {
-		return fmt.Errorf("failed to update execution: %w", err)
+	result := r.db.WithContext(ctx).Model(&ExecutionModel{}).Where("id = ?", execution.ID).Updates(model)
+	if result.Error != nil {
+		return fmt.Errorf("failed to update execution: %w", result.Error)
 	}
 
 	return nil
 }
 
 func (r *PostgresExecutionRepository) ListByScheduleID(ctx context.Context, scheduleID int64, limit, offset int) ([]*domain.Execution, error) {
-	query := `
-		SELECT id, schedule_id, enqueued_at, started_at, finished_at, 
-			status, attempt, http_code, http_duration_ms, response_body, 
-			error_msg, worker_id, trace_id, source_type
-		FROM executions 
-		WHERE schedule_id = $1 
-		ORDER BY enqueued_at DESC 
-		LIMIT $2 OFFSET $3`
-
-	rows, err := r.db.Query(ctx, query, scheduleID, limit, offset)
-	if err != nil {
+	var models []ExecutionModel
+	if err := r.db.WithContext(ctx).
+		Where("schedule_id = ?", scheduleID).
+		Order("enqueued_at DESC").
+		Limit(limit).
+		Offset(offset).
+		Find(&models).Error; err != nil {
 		return nil, fmt.Errorf("failed to list executions by schedule ID: %w", err)
 	}
-	defer rows.Close()
 
-	var executions []*domain.Execution
-	for rows.Next() {
-		var execution domain.Execution
-		err := rows.Scan(
-			&execution.ID, &execution.ScheduleID, &execution.EnqueuedAt,
-			&execution.StartedAt, &execution.FinishedAt, &execution.Status,
-			&execution.Attempt, &execution.HTTPCode, &execution.HTTPDurationMs,
-			&execution.ResponseBody, &execution.ErrorMsg, &execution.WorkerID,
-			&execution.TraceID, &execution.SourceType)
-
-		if err != nil {
-			return nil, fmt.Errorf("failed to scan execution: %w", err)
-		}
-
-		executions = append(executions, &execution)
+	executions := make([]*domain.Execution, len(models))
+	for i, model := range models {
+		executions[i] = model.ToDomain()
 	}
 
 	return executions, nil
 }
 
 func (r *PostgresExecutionRepository) FindByID(ctx context.Context, id int64) (*domain.Execution, error) {
-	query := `
-		SELECT id, schedule_id, enqueued_at, started_at, finished_at, 
-			status, attempt, http_code, http_duration_ms, response_body, 
-			error_msg, worker_id, trace_id, source_type
-		FROM executions 
-		WHERE id = $1`
-
-	var execution domain.Execution
-	err := r.db.QueryRow(ctx, query, id).Scan(
-		&execution.ID, &execution.ScheduleID, &execution.EnqueuedAt,
-		&execution.StartedAt, &execution.FinishedAt, &execution.Status,
-		&execution.Attempt, &execution.HTTPCode, &execution.HTTPDurationMs,
-		&execution.ResponseBody, &execution.ErrorMsg, &execution.WorkerID,
-		&execution.TraceID, &execution.SourceType)
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to find execution by ID: %w", err)
+	var model ExecutionModel
+	result := r.db.WithContext(ctx).First(&model, id)
+	if result.Error != nil {
+		if result.Error == gorm.ErrRecordNotFound {
+			return nil, fmt.Errorf("execution not found")
+		}
+		return nil, fmt.Errorf("failed to find execution by ID: %w", result.Error)
 	}
 
-	return &execution, nil
+	return model.ToDomain(), nil
 }
 
 func (r *PostgresExecutionRepository) CountByScheduleID(ctx context.Context, scheduleID int64) (int64, error) {
-	query := `SELECT COUNT(*) FROM executions WHERE schedule_id = $1`
-
 	var count int64
-	err := r.db.QueryRow(ctx, query, scheduleID).Scan(&count)
-	if err != nil {
+	if err := r.db.WithContext(ctx).Model(&ExecutionModel{}).Where("schedule_id = ?", scheduleID).Count(&count).Error; err != nil {
 		return 0, fmt.Errorf("failed to count executions by schedule ID: %w", err)
 	}
 
