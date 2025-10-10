@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/hinha/go-scheduler/domain"
+	"github.com/hinha/go-scheduler/internal/domain"
 	"github.com/robfig/cron/v3"
 )
 

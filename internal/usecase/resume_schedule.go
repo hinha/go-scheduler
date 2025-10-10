@@ -3,7 +3,7 @@ package usecase
 import (
 	"context"
 	"fmt"
-	"github.com/hinha/go-scheduler/domain"
+	"github.com/hinha/go-scheduler/internal/domain"
 )
 
 // ResumeScheduleUsecase handles resuming a paused schedule

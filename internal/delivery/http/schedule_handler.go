@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/hinha/go-scheduler/domain"
-	"github.com/hinha/go-scheduler/usecase"
+	"github.com/hinha/go-scheduler/internal/domain"
+	"github.com/hinha/go-scheduler/internal/usecase"
 	"github.com/labstack/echo/v4"
 )
 

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/hinha/go-scheduler/usecase"
+	"github.com/hinha/go-scheduler/internal/usecase"
 	"github.com/labstack/echo/v4"
 )
 

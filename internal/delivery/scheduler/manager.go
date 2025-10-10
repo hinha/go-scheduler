@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hinha/go-scheduler/domain"
+	"github.com/hinha/go-scheduler/internal/domain"
 	"github.com/robfig/cron/v3"
 	"go.uber.org/zap"
 )
