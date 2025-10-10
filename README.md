@@ -11,6 +11,7 @@ A cloud-native scheduler service built with Go, following Clean Architecture pri
 - **Deduplication**: Idempotency support and unique task windows
 - **Execution History**: Complete audit trail of task executions
 - **Security**: HMAC signatures for webhook verification and domain allowlists
+- **API Documentation**: Interactive Swagger/OpenAPI documentation
 - **Observability**: Prometheus metrics and Asynq monitoring dashboard
 - **API Control**: RESTful API to manage schedules (create, update, pause, resume, run now)
 
@@ -46,6 +47,7 @@ This project follows Domain-Driven Design (DDD) and Clean Architecture principle
 - **Database**: PostgreSQL 16
 - **Message Queue**: Redis with Asynq
 - **Cron Library**: robfig/cron v3
+- **API Documentation**: Swagger/OpenAPI with swaggo
 - **Observability**: Prometheus metrics, Asynqmon dashboard
 - **Logging**: Zap logger
 
@@ -65,6 +67,7 @@ docker-compose up -d
 
 # The services will be available at:
 # - API: http://localhost:8080
+# - Swagger UI: http://localhost:8080/swagger/index.html
 # - AsynqMon: http://localhost:8081
 # - PostgreSQL: localhost:5432
 # - Redis: localhost:6379
@@ -86,6 +89,12 @@ go run main.go
 
 ## API Endpoints
 
+All API endpoints are documented using Swagger/OpenAPI. You can access the interactive API documentation at:
+
+**Swagger UI**: `http://localhost:8080/swagger/index.html`
+
+### Available Endpoints
+
 - `POST /v1/schedules` — Create a new schedule
 - `PUT /v1/schedules/{id}` — Update an existing schedule
 - `POST /v1/schedules/{id}:pause` — Pause a schedule
@@ -93,6 +102,32 @@ go run main.go
 - `POST /v1/schedules/{id}:runNow` — Execute a schedule immediately
 - `GET /v1/schedules` — List schedules with filtering
 - `GET /v1/schedules/{schedule_id}/executions` — List execution history for a schedule
+
+### Example: Create a Schedule
+
+```bash
+curl -X POST http://localhost:8080/v1/schedules \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tenant": "acme",
+    "name": "Daily Report",
+    "cron": "0 9 * * *",
+    "timezone": "Asia/Jakarta",
+    "target_type": "http",
+    "http_method": "POST",
+    "http_url": "https://api.example.com/webhook",
+    "http_headers": {
+      "Content-Type": "application/json"
+    },
+    "http_body": "{\"key\":\"value\"}",
+    "queue": "default",
+    "max_retry": 3,
+    "attempt_timeout": 30000000000,
+    "backoff": "exponential",
+    "unique_window": 3600000000000,
+    "tags": ["report", "daily"]
+  }'
+```
 
 ## Configuration
 

@@ -21,6 +21,17 @@ func NewExecutionHandler(listUsecase *usecase.ListExecutionsUsecase) *ExecutionH
 }
 
 // ListExecutions handles listing executions for a schedule
+// @Summary List executions for a schedule
+// @Description Get execution history for a specific schedule
+// @Tags executions
+// @Produce json
+// @Param schedule_id path int true "Schedule ID"
+// @Param limit query int false "Number of results to return" default(10)
+// @Param offset query int false "Offset for pagination" default(0)
+// @Success 200 {object} ListExecutionsResponse
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /v1/schedules/{schedule_id}/executions [get]
 func (h *ExecutionHandler) ListExecutions(c echo.Context) error {
 	scheduleID, err := strconv.ParseInt(c.Param("schedule_id"), 10, 64)
 	if err != nil {

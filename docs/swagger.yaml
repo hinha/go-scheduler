@@ -1,0 +1,540 @@
+basePath: /
+definitions:
+  github_com_hinha_go-scheduler_internal_domain.Execution:
+    properties:
+      attempt:
+        type: integer
+      enqueued_at:
+        type: string
+      error_msg:
+        type: string
+      finished_at:
+        type: string
+      http_code:
+        type: integer
+      http_duration_ms:
+        type: integer
+      id:
+        type: integer
+      response_body:
+        items:
+          type: integer
+        type: array
+      schedule_id:
+        type: integer
+      source_type:
+        description: cron/manual
+        type: string
+      started_at:
+        type: string
+      status:
+        description: ENQUEUED/SUCCEEDED/FAILED/RETRIED
+        type: string
+      trace_id:
+        type: string
+      worker_id:
+        type: string
+    type: object
+  github_com_hinha_go-scheduler_internal_domain.Schedule:
+    properties:
+      attempt_timeout:
+        $ref: '#/definitions/time.Duration'
+      backoff:
+        description: exponential or const
+        type: string
+      created_at:
+        type: string
+      cron:
+        type: string
+      http_body:
+        items:
+          type: integer
+        type: array
+      http_headers:
+        additionalProperties:
+          type: string
+        type: object
+      http_method:
+        type: string
+      http_url:
+        type: string
+      id:
+        type: integer
+      max_retry:
+        type: integer
+      name:
+        type: string
+      queue:
+        type: string
+      status:
+        description: ACTIVE or PAUSED
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      target_type:
+        type: string
+      tenant:
+        type: string
+      timezone:
+        type: string
+      unique_window:
+        $ref: '#/definitions/time.Duration'
+      updated_at:
+        type: string
+    type: object
+  internal_delivery_http.CreateScheduleRequest:
+    properties:
+      attempt_timeout:
+        example: 30000000000
+        type: integer
+      backoff:
+        example: exponential
+        type: string
+      cron:
+        example: 0 9 * * *
+        type: string
+      http_body:
+        example: '{\'
+        type: string
+      http_headers:
+        type: object
+      http_method:
+        example: POST
+        type: string
+      http_url:
+        example: https://api.example.com/webhook
+        type: string
+      max_retry:
+        example: 3
+        type: integer
+      name:
+        example: Daily Report
+        type: string
+      queue:
+        example: default
+        type: string
+      tags:
+        example:
+        - report
+        - daily
+        items:
+          type: string
+        type: array
+      target_type:
+        example: http
+        type: string
+      tenant:
+        example: acme
+        type: string
+      timezone:
+        example: Asia/Jakarta
+        type: string
+      unique_window:
+        example: 3600000000000
+        type: integer
+    type: object
+  internal_delivery_http.ErrorResponse:
+    properties:
+      error:
+        example: Invalid request body
+        type: string
+    type: object
+  internal_delivery_http.ListExecutionsResponse:
+    properties:
+      executions:
+        items:
+          $ref: '#/definitions/github_com_hinha_go-scheduler_internal_domain.Execution'
+        type: array
+      limit:
+        example: 10
+        type: integer
+      offset:
+        example: 0
+        type: integer
+    type: object
+  internal_delivery_http.ListSchedulesResponse:
+    properties:
+      limit:
+        example: 10
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      schedules:
+        items:
+          $ref: '#/definitions/github_com_hinha_go-scheduler_internal_domain.Schedule'
+        type: array
+    type: object
+  internal_delivery_http.MessageResponse:
+    properties:
+      message:
+        example: Operation completed successfully
+        type: string
+    type: object
+  internal_delivery_http.ScheduleResponse:
+    properties:
+      attempt_timeout:
+        example: 30000000000
+        type: integer
+      backoff:
+        example: exponential
+        type: string
+      created_at:
+        example: "2025-01-01T00:00:00Z"
+        type: string
+      cron:
+        example: 0 9 * * *
+        type: string
+      http_body:
+        type: string
+      http_headers:
+        type: object
+      http_method:
+        example: POST
+        type: string
+      http_url:
+        example: https://api.example.com/webhook
+        type: string
+      id:
+        example: 1
+        type: integer
+      max_retry:
+        example: 3
+        type: integer
+      name:
+        example: Daily Report
+        type: string
+      queue:
+        example: default
+        type: string
+      status:
+        example: ACTIVE
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      target_type:
+        example: http
+        type: string
+      tenant:
+        example: acme
+        type: string
+      timezone:
+        example: Asia/Jakarta
+        type: string
+      unique_window:
+        example: 3600000000000
+        type: integer
+      updated_at:
+        example: "2025-01-01T00:00:00Z"
+        type: string
+    type: object
+  internal_delivery_http.UpdateScheduleRequest:
+    properties:
+      attempt_timeout:
+        example: 30000000000
+        type: integer
+      backoff:
+        example: exponential
+        type: string
+      cron:
+        example: 0 10 * * *
+        type: string
+      http_body:
+        example: '{\'
+        type: string
+      http_headers:
+        type: object
+      http_method:
+        example: POST
+        type: string
+      http_url:
+        example: https://api.example.com/webhook
+        type: string
+      max_retry:
+        example: 3
+        type: integer
+      name:
+        example: Daily Report Updated
+        type: string
+      queue:
+        example: default
+        type: string
+      tags:
+        example:
+        - report
+        - daily
+        items:
+          type: string
+        type: array
+      target_type:
+        example: http
+        type: string
+      tenant:
+        example: acme
+        type: string
+      timezone:
+        example: Asia/Jakarta
+        type: string
+      unique_window:
+        example: 3600000000000
+        type: integer
+    type: object
+  time.Duration:
+    enum:
+    - -9223372036854775808
+    - 9223372036854775807
+    - 1
+    - 1000
+    - 1000000
+    - 1000000000
+    - 60000000000
+    - 3600000000000
+    format: int64
+    type: integer
+    x-enum-varnames:
+    - minDuration
+    - maxDuration
+    - Nanosecond
+    - Microsecond
+    - Millisecond
+    - Second
+    - Minute
+    - Hour
+host: localhost:8080
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+    url: https://github.com/hinha/go-scheduler
+  description: A flexible HTTP-based task scheduler with cron support, retry policies,
+    and multi-tenancy
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Go Scheduler API
+  version: "1.0"
+paths:
+  /v1/schedules:
+    get:
+      description: List all schedules with optional filtering by tenant, status, and
+        tags
+      parameters:
+      - description: Filter by tenant
+        in: query
+        name: tenant
+        type: string
+      - description: Filter by status (ACTIVE or PAUSED)
+        in: query
+        name: status
+        type: string
+      - description: Filter by tags (comma-separated)
+        in: query
+        name: tags
+        type: string
+      - default: 10
+        description: Number of results to return
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset for pagination
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ListSchedulesResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+      summary: List schedules
+      tags:
+      - schedules
+    post:
+      consumes:
+      - application/json
+      description: Create a new scheduled task with cron expression
+      parameters:
+      - description: Schedule details
+        in: body
+        name: schedule
+        required: true
+        schema:
+          $ref: '#/definitions/internal_delivery_http.CreateScheduleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ScheduleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+      summary: Create a new schedule
+      tags:
+      - schedules
+  /v1/schedules/{id}:
+    put:
+      consumes:
+      - application/json
+      description: Update a scheduled task by ID
+      parameters:
+      - description: Schedule ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated schedule details
+        in: body
+        name: schedule
+        required: true
+        schema:
+          $ref: '#/definitions/internal_delivery_http.UpdateScheduleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ScheduleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+      summary: Update an existing schedule
+      tags:
+      - schedules
+  /v1/schedules/{id}:pause:
+    post:
+      description: Pause a scheduled task by ID
+      parameters:
+      - description: Schedule ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_delivery_http.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+      summary: Pause a schedule
+      tags:
+      - schedules
+  /v1/schedules/{id}:resume:
+    post:
+      description: Resume a paused scheduled task by ID
+      parameters:
+      - description: Schedule ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_delivery_http.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+      summary: Resume a paused schedule
+      tags:
+      - schedules
+  /v1/schedules/{id}:runNow:
+    post:
+      description: Execute a scheduled task immediately, bypassing the cron schedule
+      parameters:
+      - description: Schedule ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_delivery_http.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+      summary: Run a schedule immediately
+      tags:
+      - schedules
+  /v1/schedules/{schedule_id}/executions:
+    get:
+      description: Get execution history for a specific schedule
+      parameters:
+      - description: Schedule ID
+        in: path
+        name: schedule_id
+        required: true
+        type: integer
+      - default: 10
+        description: Number of results to return
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset for pagination
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ListExecutionsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_delivery_http.ErrorResponse'
+      summary: List executions for a schedule
+      tags:
+      - executions
+schemes:
+- http
+- https
+swagger: "2.0"

@@ -40,6 +40,15 @@ func NewScheduleHandler(
 }
 
 // CreateSchedule handles creating a new schedule
+// @Summary Create a new schedule
+// @Description Create a new scheduled task with cron expression
+// @Tags schedules
+// @Accept json
+// @Produce json
+// @Param schedule body CreateScheduleRequest true "Schedule details"
+// @Success 201 {object} ScheduleResponse
+// @Failure 400 {object} ErrorResponse
+// @Router /v1/schedules [post]
 func (h *ScheduleHandler) CreateSchedule(c echo.Context) error {
 	var req domain.Schedule
 	if err := c.Bind(&req); err != nil {
@@ -59,6 +68,16 @@ func (h *ScheduleHandler) CreateSchedule(c echo.Context) error {
 }
 
 // UpdateSchedule handles updating an existing schedule
+// @Summary Update an existing schedule
+// @Description Update a scheduled task by ID
+// @Tags schedules
+// @Accept json
+// @Produce json
+// @Param id path int true "Schedule ID"
+// @Param schedule body UpdateScheduleRequest true "Updated schedule details"
+// @Success 200 {object} ScheduleResponse
+// @Failure 400 {object} ErrorResponse
+// @Router /v1/schedules/{id} [put]
 func (h *ScheduleHandler) UpdateSchedule(c echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -88,6 +107,15 @@ func (h *ScheduleHandler) UpdateSchedule(c echo.Context) error {
 }
 
 // PauseSchedule handles pausing a schedule
+// @Summary Pause a schedule
+// @Description Pause a scheduled task by ID
+// @Tags schedules
+// @Produce json
+// @Param id path int true "Schedule ID"
+// @Success 200 {object} MessageResponse
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /v1/schedules/{id}:pause [post]
 func (h *ScheduleHandler) PauseSchedule(c echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -109,6 +137,15 @@ func (h *ScheduleHandler) PauseSchedule(c echo.Context) error {
 }
 
 // ResumeSchedule handles resuming a schedule
+// @Summary Resume a paused schedule
+// @Description Resume a paused scheduled task by ID
+// @Tags schedules
+// @Produce json
+// @Param id path int true "Schedule ID"
+// @Success 200 {object} MessageResponse
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /v1/schedules/{id}:resume [post]
 func (h *ScheduleHandler) ResumeSchedule(c echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -130,6 +167,15 @@ func (h *ScheduleHandler) ResumeSchedule(c echo.Context) error {
 }
 
 // RunNowSchedule handles running a schedule immediately
+// @Summary Run a schedule immediately
+// @Description Execute a scheduled task immediately, bypassing the cron schedule
+// @Tags schedules
+// @Produce json
+// @Param id path int true "Schedule ID"
+// @Success 200 {object} MessageResponse
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /v1/schedules/{id}:runNow [post]
 func (h *ScheduleHandler) RunNowSchedule(c echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -151,6 +197,18 @@ func (h *ScheduleHandler) RunNowSchedule(c echo.Context) error {
 }
 
 // ListSchedules handles listing schedules with filters
+// @Summary List schedules
+// @Description List all schedules with optional filtering by tenant, status, and tags
+// @Tags schedules
+// @Produce json
+// @Param tenant query string false "Filter by tenant"
+// @Param status query string false "Filter by status (ACTIVE or PAUSED)"
+// @Param tags query string false "Filter by tags (comma-separated)"
+// @Param limit query int false "Number of results to return" default(10)
+// @Param offset query int false "Offset for pagination" default(0)
+// @Success 200 {object} ListSchedulesResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /v1/schedules [get]
 func (h *ScheduleHandler) ListSchedules(c echo.Context) error {
 	tenant := c.QueryParam("tenant")
 	status := c.QueryParam("status")
