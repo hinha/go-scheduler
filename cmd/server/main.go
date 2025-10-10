@@ -20,9 +20,27 @@ import (
 	"github.com/hinha/go-scheduler/pkg/config"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
+	echoSwagger "github.com/swaggo/echo-swagger"
 	"go.uber.org/zap"
+
+	_ "github.com/hinha/go-scheduler/docs" // This line is necessary to load generated docs
 )
 
+// @title Go Scheduler API
+// @version 1.0
+// @description A flexible HTTP-based task scheduler with cron support, retry policies, and multi-tenancy
+// @termsOfService http://swagger.io/terms/
+
+// @contact.name API Support
+// @contact.url https://github.com/hinha/go-scheduler
+// @contact.email support@example.com
+
+// @license.name MIT
+// @license.url https://opensource.org/licenses/MIT
+
+// @host localhost:8080
+// @BasePath /
+// @schemes http https
 func main() {
 	// Load configuration using Viper
 	cfg := config.LoadConfigWithDefaults("configs/app.yaml")
@@ -152,6 +170,9 @@ func main() {
 }
 
 func setupRoutes(e *echo.Echo, scheduleHandler *http.ScheduleHandler, executionHandler *http.ExecutionHandler) {
+	// Swagger documentation endpoint
+	e.GET("/swagger/*", echoSwagger.WrapHandler)
+
 	// API v1 routes
 	v1 := e.Group("/v1")
 
