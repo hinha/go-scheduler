@@ -137,7 +137,6 @@ func (r *PostgresScheduleRepository) List(ctx context.Context, tenant string, st
 
 	query += fmt.Sprintf(" ORDER BY updated_at DESC LIMIT $%d OFFSET $%d", argCount, argCount+1)
 	args = append(args, limit, offset)
-	fmt.Println(args, query)
 
 	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {

@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/hibiken/asynq"
-	"github.com/hinha/go-scheduler/internal/domain"
 	"github.com/hinha/go-scheduler/internal/delivery/http"
 	"github.com/hinha/go-scheduler/internal/delivery/scheduler"
 	"github.com/hinha/go-scheduler/internal/delivery/worker"
+	"github.com/hinha/go-scheduler/internal/domain"
 	"github.com/hinha/go-scheduler/internal/repository/postgres"
 	"github.com/hinha/go-scheduler/internal/repository/redis"
 	"github.com/hinha/go-scheduler/internal/usecase"
@@ -38,7 +38,6 @@ import (
 // @license.name MIT
 // @license.url https://opensource.org/licenses/MIT
 
-// @host localhost:8080
 // @BasePath /
 // @schemes http https
 func main() {
@@ -133,6 +132,8 @@ func main() {
 	e := echo.New()
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())
+	// Serve static files
+	e.Static("/", "web")
 
 	// Setup routes
 	setupRoutes(e, scheduleHandler, executionHandler)
@@ -171,6 +172,8 @@ func main() {
 
 func setupRoutes(e *echo.Echo, scheduleHandler *http.ScheduleHandler, executionHandler *http.ExecutionHandler) {
 	// Swagger documentation endpoint
+	e.File("/swagger/doc.json", "docs/swagger.json")
+	e.File("/swagger/doc.yaml", "docs/swagger.yaml")
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
 
 	// API v1 routes

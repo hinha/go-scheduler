@@ -293,7 +293,6 @@ definitions:
     - 1000000000
     - 60000000000
     - 3600000000000
-    format: int64
     type: integer
     x-enum-varnames:
     - minDuration
@@ -304,7 +303,6 @@ definitions:
     - Second
     - Minute
     - Hour
-host: localhost:8080
 info:
   contact:
     email: support@example.com
