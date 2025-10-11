@@ -43,11 +43,36 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 		return fmt.Errorf("failed to unmarshal payload: %w", err)
 	}
 
-	// Get the execution from the database
-	execution, err := h.executionRepo.FindByID(ctx, payload.ExecutionID)
-	if err != nil {
-		h.logger.Error("Failed to get execution", zap.Int64("execution_id", payload.ExecutionID), zap.Error(err))
-		return fmt.Errorf("failed to get execution: %w", err)
+	// Check if execution record exists (for scheduled tasks, ExecutionID might be 0)
+	var execution *domain.Execution
+	var err error
+	
+	if payload.ExecutionID > 0 {
+		// Execution record already exists (manual run)
+		execution, err = h.executionRepo.FindByID(ctx, payload.ExecutionID)
+		if err != nil {
+			h.logger.Error("Failed to get execution", zap.Int64("execution_id", payload.ExecutionID), zap.Error(err))
+			return fmt.Errorf("failed to get execution: %w", err)
+		}
+	} else {
+		// Create execution record for scheduled task
+		execution = &domain.Execution{
+			ScheduleID: payload.ScheduleID,
+			EnqueuedAt: time.Now(),
+			Status:     domain.ExecutionStatusEnqueued,
+			Attempt:    1,
+			SourceType: payload.SourceType,
+		}
+		
+		if err := h.executionRepo.Create(ctx, execution); err != nil {
+			h.logger.Error("Failed to create execution record",
+				zap.Int64("schedule_id", payload.ScheduleID),
+				zap.Error(err))
+			return fmt.Errorf("failed to create execution: %w", err)
+		}
+		
+		// Update payload with the new execution ID for logging purposes
+		payload.ExecutionID = execution.ID
 	}
 
 	startTime := time.Now()

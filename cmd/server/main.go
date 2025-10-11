@@ -75,6 +75,14 @@ func main() {
 	redisClient := asynq.NewClient(asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password})
 	defer redisClient.Close()
 
+	// Initialize Asynq Scheduler
+	asynqScheduler := asynq.NewScheduler(
+		asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password},
+		&asynq.SchedulerOpts{
+			// Add any scheduler options if needed
+		},
+	)
+
 	// Parse queue weights from configuration
 	queueMap := parseQueueConfig(cfg.Workers.Queues)
 
@@ -86,8 +94,8 @@ func main() {
 		},
 	)
 
-	// Initialize scheduler port
-	schedulerPort := redis.NewAsynqSchedulerPort(redisClient)
+	// Initialize scheduler port with both scheduler and client
+	schedulerPort := redis.NewAsynqSchedulerPort(asynqScheduler, redisClient)
 
 	// Initialize clock
 	clock := &domain.StandardClock{}
@@ -127,6 +135,14 @@ func main() {
 		logger.Fatal("Failed to start scheduler manager", zap.Error(err))
 	}
 
+	// Start Asynq scheduler in a goroutine
+	go func() {
+		logger.Info("Starting Asynq scheduler")
+		if err := asynqScheduler.Run(); err != nil {
+			logger.Fatal("Asynq scheduler failed", zap.Error(err))
+		}
+	}()
+
 	// Start Asynq server in a goroutine
 	go func() {
 		logger.Info("Starting Asynq server")
@@ -165,6 +181,9 @@ func main() {
 
 	// Stop scheduler manager
 	schedulerManager.Stop()
+
+	// Stop Asynq scheduler
+	asynqScheduler.Shutdown()
 
 	// Stop Asynq server
 	asynqServer.Stop()
