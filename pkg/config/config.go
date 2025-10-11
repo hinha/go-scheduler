@@ -35,6 +35,7 @@ type ServerConfig struct {
 type PostgresConfig struct {
 	DSN    string `mapstructure:"dsn"`
 	Schema string `mapstructure:"schema"`
+	Debug  bool   `mapstructure:"debug"`
 }
 
 // RedisConfig holds the Redis configuration

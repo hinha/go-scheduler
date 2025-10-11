@@ -23,19 +23,22 @@ type DBConfig struct {
 	SSLMode  string
 	DSN      string // Direct DSN string option
 	Schema   string
+	Debug    bool
 }
 
 // GormLogger is a custom logger adapter for GORM that uses zap
 type GormLogger struct {
 	ZapLogger *zap.Logger
 	LogLevel  logger.LogLevel
+	Debug     bool
 }
 
 // NewGormLogger creates a new GORM logger using zap
-func NewGormLogger(zapLogger *zap.Logger) *GormLogger {
+func NewGormLogger(zapLogger *zap.Logger, debug bool) *GormLogger {
 	return &GormLogger{
 		ZapLogger: zapLogger,
 		LogLevel:  logger.Info,
+		Debug:     debug,
 	}
 }
 
@@ -48,28 +51,28 @@ func (l *GormLogger) LogMode(level logger.LogLevel) logger.Interface {
 
 // Info logs info messages
 func (l GormLogger) Info(ctx context.Context, msg string, data ...interface{}) {
-	if l.LogLevel >= logger.Info {
+	if l.Debug && l.LogLevel >= logger.Info {
 		l.ZapLogger.Sugar().Infof(msg, data...)
 	}
 }
 
 // Warn logs warning messages
 func (l GormLogger) Warn(ctx context.Context, msg string, data ...interface{}) {
-	if l.LogLevel >= logger.Warn {
+	if l.Debug && l.LogLevel >= logger.Warn {
 		l.ZapLogger.Sugar().Warnf(msg, data...)
 	}
 }
 
 // Error logs error messages
 func (l GormLogger) Error(ctx context.Context, msg string, data ...interface{}) {
-	if l.LogLevel >= logger.Error {
+	if l.Debug && l.LogLevel >= logger.Error {
 		l.ZapLogger.Sugar().Errorf(msg, data...)
 	}
 }
 
 // Trace logs SQL queries
 func (l GormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
-	if l.LogLevel <= logger.Silent {
+	if !l.Debug || l.LogLevel <= logger.Silent {
 		return
 	}
 
@@ -80,19 +83,19 @@ func (l GormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql s
 		l.ZapLogger.Error("SQL Error",
 			zap.Error(err),
 			zap.Duration("elapsed", elapsed),
-			zap.String("sql", sql),
+			zap.String("sql", strings.ReplaceAll(sql, "\"", "")),
 			zap.Int64("rows", rows),
 		)
 	} else if elapsed > 200*time.Millisecond && l.LogLevel >= logger.Warn {
 		l.ZapLogger.Warn("Slow SQL Query",
 			zap.Duration("elapsed", elapsed),
-			zap.String("sql", sql),
+			zap.String("sql", strings.ReplaceAll(sql, "\"", "")),
 			zap.Int64("rows", rows),
 		)
 	} else if l.LogLevel >= logger.Info {
 		l.ZapLogger.Info("SQL Query",
 			zap.Duration("elapsed", elapsed),
-			zap.String("sql", sql),
+			zap.String("sql", strings.ReplaceAll(sql, "\"", "")),
 			zap.Int64("rows", rows),
 		)
 	}
@@ -120,7 +123,7 @@ func NewDB(config *DBConfig, zapLogger *zap.Logger) (*gorm.DB, error) {
 
 	// Configure GORM with custom logger
 	gormConfig := &gorm.Config{
-		Logger: NewGormLogger(zapLogger),
+		Logger: NewGormLogger(zapLogger, config.Debug),
 		NowFunc: func() time.Time {
 			return time.Now().UTC()
 		},
