@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"net/http"
 	"strings"
 	"time"
 
@@ -26,7 +27,7 @@ func sanitizeHeaders(headers map[string][]string) map[string]interface{} {
 		"x-auth-token":        true,
 		"proxy-authorization": true,
 	}
-	
+
 	for key, values := range headers {
 		// Skip sensitive headers to prevent credential leakage
 		if sensitiveHeaders[strings.ToLower(key)] {
@@ -38,7 +39,7 @@ func sanitizeHeaders(headers map[string][]string) map[string]interface{} {
 			sanitized[key] = values
 		}
 	}
-	
+
 	return sanitized
 }
 
@@ -68,8 +69,23 @@ func EchoMiddleware(logger *zap.Logger) echo.MiddlewareFunc {
 			// Capture headers (excluding sensitive ones to prevent credential leakage)
 			headers := sanitizeHeaders(req.Header)
 
+			var responseBody map[string]interface{}
+			bodyWriter := &responseBodyWriter{
+				body:           bytes.NewBufferString(""),
+				ResponseWriter: res.Writer,
+			}
+			res.Writer = bodyWriter
+
 			// Process request
 			err := next(c)
+
+			// Parse response body after handler executed
+			if bodyWriter.body.Len() > 0 {
+				_ = json.Unmarshal(bodyWriter.body.Bytes(), &responseBody)
+			}
+			if responseBody == nil {
+				responseBody = make(map[string]interface{})
+			}
 
 			// Calculate duration
 			duration := time.Since(start)
@@ -97,7 +113,7 @@ func EchoMiddleware(logger *zap.Logger) echo.MiddlewareFunc {
 				zap.String("path", req.URL.Path),
 				zap.Any("request", requestBody),
 				zap.Any("header", headers),
-				zap.Any("response", map[string]interface{}{}),
+				zap.Any("response", responseBody),
 				zap.Int("status_code", statusCode),
 				zap.String("time", endTime),
 				zap.String("timestamp", timestamp),
@@ -116,4 +132,27 @@ func EchoMiddleware(logger *zap.Logger) echo.MiddlewareFunc {
 			return err
 		}
 	}
+}
+
+// responseBodyWriter wraps http.ResponseWriter to capture response body and status code.
+// Side effects: intercepts Write and WriteHeader to log response data.
+// Errors: none; panics if underlying ResponseWriter is nil.
+type responseBodyWriter struct {
+	ResponseWriter http.ResponseWriter
+	body           *bytes.Buffer
+	statusCode     int
+}
+
+func (w *responseBodyWriter) Header() http.Header {
+	return w.ResponseWriter.Header()
+}
+
+func (w *responseBodyWriter) WriteHeader(statusCode int) {
+	w.statusCode = statusCode
+	w.ResponseWriter.WriteHeader(statusCode)
+}
+
+func (w *responseBodyWriter) Write(b []byte) (int, error) {
+	w.body.Write(b)
+	return w.ResponseWriter.Write(b)
 }
