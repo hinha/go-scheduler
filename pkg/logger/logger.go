@@ -19,6 +19,7 @@ type Logger interface {
 	LogQueue() *AsynqLogger
 	LogScheduler() *zap.Logger
 	LogExecuteTask() *zap.Logger
+	LogHTTP() *zap.Logger
 }
 
 // ZapLogger implements Logger interface using Zap
@@ -81,6 +82,10 @@ func (l *ZapLogger) LogScheduler() *zap.Logger {
 
 func (l *ZapLogger) LogExecuteTask() *zap.Logger {
 	return l.logger.Named("execute_task")
+}
+
+func (l *ZapLogger) LogHTTP() *zap.Logger {
+	return l.logger.Named("http")
 }
 
 // Info logs informational messages with structured fields

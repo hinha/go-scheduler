@@ -157,7 +157,7 @@ func main() {
 
 	// Setup Echo server
 	e := echo.New()
-	e.Use(middleware.Logger())
+	e.Use(pkglogger.EchoMiddleware(logger.LogHTTP()))
 	e.Use(middleware.Recover())
 	// Serve static files
 	e.Static("/", "web")
