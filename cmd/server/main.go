@@ -18,6 +18,7 @@ import (
 	"github.com/hinha/go-scheduler/internal/repository/redis"
 	"github.com/hinha/go-scheduler/internal/usecase"
 	"github.com/hinha/go-scheduler/pkg/config"
+	pkglogger "github.com/hinha/go-scheduler/pkg/logger"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	echoSwagger "github.com/swaggo/echo-swagger"
@@ -51,6 +52,9 @@ func main() {
 	}
 	defer logger.Sync()
 
+	// Create asynq logger adapter
+	asynqLogger := pkglogger.NewZapLogger(logger)
+
 	// Initialize database
 	db, err := postgres.NewDB(&postgres.DBConfig{
 		DSN:    cfg.Postgres.DSN, // Use DSN from the config
@@ -79,7 +83,7 @@ func main() {
 	asynqScheduler := asynq.NewScheduler(
 		asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password},
 		&asynq.SchedulerOpts{
-			// Add any scheduler options if needed
+			Logger: asynqLogger,
 		},
 	)
 
@@ -91,6 +95,7 @@ func main() {
 		asynq.Config{
 			Concurrency: cfg.Workers.Concurrency,
 			Queues:      queueMap,
+			Logger:      asynqLogger,
 		},
 	)
 
