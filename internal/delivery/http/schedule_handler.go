@@ -1,6 +1,7 @@
 package http
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -53,7 +54,7 @@ func (h *ScheduleHandler) CreateSchedule(c echo.Context) error {
 	var req domain.Schedule
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{
-			"error": "Invalid request body",
+			"error": fmt.Sprintf("Invalid request body, %v", err),
 		})
 	}
 

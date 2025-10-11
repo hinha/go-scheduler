@@ -15,7 +15,7 @@ type Schedule struct {
 	HTTPMethod      string            `json:"http_method"`
 	HTTPURL         string            `json:"http_url"`
 	HTTPHeaders     map[string]string `json:"http_headers"`
-	HTTPBody        []byte            `json:"http_body"`
+	HTTPBody        map[string]any    `json:"http_body" swaggertype:"object"`
 	Queue           string            `json:"queue"`
 	MaxRetry        int               `json:"max_retry"`
 	AttemptTimeout  time.Duration     `json:"attempt_timeout"`

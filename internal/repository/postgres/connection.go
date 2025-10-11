@@ -10,6 +10,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+	"gorm.io/gorm/schema"
 )
 
 // DBConfig holds the database configuration
@@ -21,6 +22,7 @@ type DBConfig struct {
 	DBName   string
 	SSLMode  string
 	DSN      string // Direct DSN string option
+	Schema   string
 }
 
 // GormLogger is a custom logger adapter for GORM that uses zap
@@ -122,6 +124,7 @@ func NewDB(config *DBConfig, zapLogger *zap.Logger) (*gorm.DB, error) {
 		NowFunc: func() time.Time {
 			return time.Now().UTC()
 		},
+		NamingStrategy: schema.NamingStrategy{TablePrefix: config.Schema + "."},
 	}
 
 	db, err := gorm.Open(postgres.Open(dsn), gormConfig)

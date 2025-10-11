@@ -33,7 +33,7 @@ func (uc *CreateScheduleUsecase) Execute(ctx context.Context, schedule *domain.S
 
 	// Check if schedule with same tenant and name already exists
 	existing, err := uc.repo.FindByTenantAndName(ctx, schedule.Tenant, schedule.Name)
-	if err != nil && !errors.Is(err, fmt.Errorf("schedule not found")) {
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
 		return fmt.Errorf("checking for existing schedule: %w", err)
 	}
 	if existing != nil {
@@ -55,6 +55,10 @@ func (uc *CreateScheduleUsecase) Execute(ctx context.Context, schedule *domain.S
 	}
 	if schedule.Status == "" {
 		schedule.Status = domain.ScheduleStatusActive
+	}
+	// Ensure UniqueWindow is at least 1 second if set, otherwise set to 0 (disabled)
+	if schedule.UniqueWindow > 0 && schedule.UniqueWindow < time.Second {
+		schedule.UniqueWindow = time.Second // Set minimum to 1 second as required by Asynq
 	}
 
 	// Set timestamps

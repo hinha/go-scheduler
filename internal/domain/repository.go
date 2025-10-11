@@ -2,7 +2,10 @@ package domain
 
 import (
 	"context"
+	"errors"
 )
+
+var ErrNotFound = errors.New("not found")
 
 // ScheduleRepository defines the interface for schedule persistence
 type ScheduleRepository interface {

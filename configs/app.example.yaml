@@ -3,9 +3,11 @@ server:
 
 postgres:
   dsn: "postgres://postgres:password@localhost:5432/scheduler?sslmode=disable"
+  schema: "public"
 
 redis:
   addr: "localhost:6379"
+  password: "password"
   db: 0
 
 workers:

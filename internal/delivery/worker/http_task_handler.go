@@ -54,8 +54,9 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	execution.StartedAt = &startTime
 	execution.Status = domain.ExecutionStatusSucceeded // Will be updated if there's an error
 
+	body, _ := json.Marshal(payload.Body)
 	// Create the HTTP request
-	req, err := http.NewRequestWithContext(ctx, payload.Method, payload.URL, bytes.NewBuffer(payload.Body))
+	req, err := http.NewRequestWithContext(ctx, payload.Method, payload.URL, bytes.NewBuffer(body))
 	if err != nil {
 		h.logger.Error("Failed to create HTTP request", zap.Error(err))
 		execution.Status = domain.ExecutionStatusFailed
@@ -107,9 +108,10 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 
 	// Update execution with response data
 	finishedAt := time.Now()
-	execution.FinishedAt = &finishedAt
-	execution.HTTPCode = resp.StatusCode
+	httpCode := resp.StatusCode
+	execution.HTTPCode = &httpCode
 	execution.HTTPDurationMs = int(duration.Milliseconds())
+	execution.FinishedAt = &finishedAt
 	execution.ResponseBody = respBody
 
 	// Determine success/failure based on HTTP status code

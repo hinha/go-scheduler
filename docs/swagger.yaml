@@ -47,9 +47,7 @@ definitions:
       cron:
         type: string
       http_body:
-        items:
-          type: integer
-        type: array
+        type: object
       http_headers:
         additionalProperties:
           type: string
@@ -96,9 +94,11 @@ definitions:
         example: 0 9 * * *
         type: string
       http_body:
-        example: '{\'
-        type: string
+        additionalProperties: {}
+        type: object
       http_headers:
+        additionalProperties:
+          type: string
         type: object
       http_method:
         example: POST
@@ -188,8 +188,11 @@ definitions:
         example: 0 9 * * *
         type: string
       http_body:
-        type: string
+        additionalProperties: {}
+        type: object
       http_headers:
+        additionalProperties:
+          type: string
         type: object
       http_method:
         example: POST
@@ -244,9 +247,11 @@ definitions:
         example: 0 10 * * *
         type: string
       http_body:
-        example: '{\'
-        type: string
+        additionalProperties: {}
+        type: object
       http_headers:
+        additionalProperties:
+          type: string
         type: object
       http_method:
         example: POST
@@ -293,6 +298,7 @@ definitions:
     - 1000000000
     - 60000000000
     - 3600000000000
+    format: int64
     type: integer
     x-enum-varnames:
     - minDuration

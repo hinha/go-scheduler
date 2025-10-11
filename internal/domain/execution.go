@@ -13,7 +13,7 @@ type Execution struct {
 	FinishedAt     *time.Time `json:"finished_at"`
 	Status         string     `json:"status"` // ENQUEUED/SUCCEEDED/FAILED/RETRIED
 	Attempt        int        `json:"attempt"`
-	HTTPCode       int        `json:"http_code"`
+	HTTPCode       *int       `json:"http_code"`
 	HTTPDurationMs int        `json:"http_duration_ms"`
 	ResponseBody   []byte     `json:"response_body"`
 	ErrorMsg       string     `json:"error_msg"`

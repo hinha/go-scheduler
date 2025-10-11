@@ -8,7 +8,7 @@ type HTTPTaskPayload struct {
 	URL            string            `json:"url"`
 	Method         string            `json:"method"`
 	Headers        map[string]string `json:"headers"`
-	Body           []byte            `json:"body"`
+	Body           map[string]any    `json:"body"`
 	Timeout        int               `json:"timeout"` // in seconds
 	IdempotencyKey string            `json:"idempotency_key"`
 	SourceType     string            `json:"source_type"` // cron or manual

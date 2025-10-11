@@ -15,8 +15,8 @@ type CreateScheduleRequest struct {
 	TargetType      string            `json:"target_type" example:"http"`
 	HTTPMethod      string            `json:"http_method" example:"POST"`
 	HTTPURL         string            `json:"http_url" example:"https://api.example.com/webhook"`
-	HTTPHeaders     map[string]string `json:"http_headers" swaggertype:"object"`
-	HTTPBody        []byte            `json:"http_body" swaggertype:"string" example:"{\\"key\\":\\"value\\"}"`
+	HTTPHeaders     map[string]string `json:"http_headers"`
+	HTTPBody        map[string]any    `json:"http_body"`
 	Queue           string            `json:"queue" example:"default"`
 	MaxRetry        int               `json:"max_retry" example:"3"`
 	AttemptTimeout  time.Duration     `json:"attempt_timeout" swaggertype:"integer" example:"30000000000"`
@@ -34,8 +34,8 @@ type UpdateScheduleRequest struct {
 	TargetType      string            `json:"target_type" example:"http"`
 	HTTPMethod      string            `json:"http_method" example:"POST"`
 	HTTPURL         string            `json:"http_url" example:"https://api.example.com/webhook"`
-	HTTPHeaders     map[string]string `json:"http_headers" swaggertype:"object"`
-	HTTPBody        []byte            `json:"http_body" swaggertype:"string" example:"{\\"key\\":\\"value\\"}"`
+	HTTPHeaders     map[string]string `json:"http_headers"`
+	HTTPBody        map[string]any    `json:"http_body"`
 	Queue           string            `json:"queue" example:"default"`
 	MaxRetry        int               `json:"max_retry" example:"3"`
 	AttemptTimeout  time.Duration     `json:"attempt_timeout" swaggertype:"integer" example:"30000000000"`
@@ -54,8 +54,8 @@ type ScheduleResponse struct {
 	TargetType      string            `json:"target_type" example:"http"`
 	HTTPMethod      string            `json:"http_method" example:"POST"`
 	HTTPURL         string            `json:"http_url" example:"https://api.example.com/webhook"`
-	HTTPHeaders     map[string]string `json:"http_headers" swaggertype:"object"`
-	HTTPBody        []byte            `json:"http_body" swaggertype:"string"`
+	HTTPHeaders     map[string]string `json:"http_headers"`
+	HTTPBody        map[string]any    `json:"http_body"`
 	Queue           string            `json:"queue" example:"default"`
 	MaxRetry        int               `json:"max_retry" example:"3"`
 	AttemptTimeout  time.Duration     `json:"attempt_timeout" swaggertype:"integer" example:"30000000000"`

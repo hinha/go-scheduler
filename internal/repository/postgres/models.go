@@ -6,35 +6,37 @@ import (
 	"time"
 
 	"github.com/hinha/go-scheduler/internal/domain"
+	"github.com/hinha/go-scheduler/pkg/config"
 	"github.com/lib/pq"
+	"gorm.io/datatypes"
 )
 
 // ScheduleModel represents the schedule table model for GORM
 type ScheduleModel struct {
-	ID              int64          `gorm:"primaryKey;column:id"`
-	Tenant          string         `gorm:"column:tenant;not null"`
-	Name            string         `gorm:"column:name;not null"`
-	Cron            string         `gorm:"column:cron;not null"`
-	Timezone        string         `gorm:"column:tz;not null;default:UTC"`
-	TargetType      string         `gorm:"column:target_type;not null;default:HTTP"`
-	HTTPMethod      string         `gorm:"column:http_method"`
-	HTTPURL         string         `gorm:"column:http_url"`
-	HTTPHeaders     JSONB          `gorm:"column:http_headers;type:jsonb"`
-	HTTPBody        []byte         `gorm:"column:http_body;type:bytea"`
-	Queue           string         `gorm:"column:queue;not null;default:default"`
-	MaxRetry        int            `gorm:"column:max_retry;not null;default:5"`
-	AttemptTimeout  int64          `gorm:"column:attempt_timeout;not null;default:60000000000"` // stored as nanoseconds
-	BackoffStrategy string         `gorm:"column:backoff;not null;default:exponential"`
-	UniqueWindow    int64          `gorm:"column:unique_window"` // stored as nanoseconds
-	Status          string         `gorm:"column:status;not null;default:ACTIVE"`
-	Tags            pq.StringArray `gorm:"column:tags;type:text[]"`
-	CreatedAt       time.Time      `gorm:"column:created_at;not null;default:now()"`
-	UpdatedAt       time.Time      `gorm:"column:updated_at;not null;default:now()"`
+	ID              int64            `gorm:"primaryKey;column:id"`
+	Tenant          string           `gorm:"column:tenant;not null"`
+	Name            string           `gorm:"column:name;not null"`
+	Cron            string           `gorm:"column:cron;not null"`
+	Timezone        string           `gorm:"column:tz;not null;default:UTC"`
+	TargetType      string           `gorm:"column:target_type;not null;default:HTTP"`
+	HTTPMethod      string           `gorm:"column:http_method"`
+	HTTPURL         string           `gorm:"column:http_url"`
+	HTTPHeaders     datatypes.JSON   `gorm:"column:http_headers;type:jsonb"`
+	HTTPBody        datatypes.JSON   `gorm:"column:http_body;type:jsonb"`
+	Queue           string           `gorm:"column:queue;not null;default:default"`
+	MaxRetry        int              `gorm:"column:max_retry;not null;default:5"`
+	AttemptTimeout  DurationInterval `gorm:"column:attempt_timeout;not null;default:60000000000"` // stored as nanoseconds
+	BackoffStrategy string           `gorm:"column:backoff;not null;default:exponential"`
+	UniqueWindow    DurationInterval `gorm:"column:unique_window"` // stored as nanoseconds
+	Status          string           `gorm:"column:status;not null;default:ACTIVE"`
+	Tags            pq.StringArray   `gorm:"column:tags;type:text[]"`
+	CreatedAt       time.Time        `gorm:"column:created_at;not null;default:now()"`
+	UpdatedAt       time.Time        `gorm:"column:updated_at;not null;default:now()"`
 }
 
 // TableName specifies the table name for ScheduleModel
 func (ScheduleModel) TableName() string {
-	return "schedules"
+	return config.AppCfg.Postgres.Schema + "." + "schedules"
 }
 
 // ExecutionModel represents the execution table model for GORM
@@ -46,7 +48,7 @@ type ExecutionModel struct {
 	FinishedAt     *time.Time `gorm:"column:finished_at"`
 	Status         string     `gorm:"column:status;not null"`
 	Attempt        int        `gorm:"column:attempt;not null"`
-	HTTPCode       int        `gorm:"column:http_code"`
+	HTTPCode       *int       `gorm:"column:http_code"`
 	HTTPDurationMs int        `gorm:"column:http_duration_ms"`
 	ResponseBody   []byte     `gorm:"column:response_body;type:bytea"`
 	ErrorMsg       string     `gorm:"column:error_msg"`
@@ -57,7 +59,7 @@ type ExecutionModel struct {
 
 // TableName specifies the table name for ExecutionModel
 func (ExecutionModel) TableName() string {
-	return "executions"
+	return config.AppCfg.Postgres.Schema + "." + "executions"
 }
 
 // JSONB is a custom type for handling JSONB columns
@@ -84,24 +86,58 @@ func (j *JSONB) Scan(value interface{}) error {
 	return json.Unmarshal(bytes, j)
 }
 
+type JSONx datatypes.JSON
+
+// JSONBAny is a custom type for handling JSONB columns
+type JSONBAny map[string]any
+
+// Value implements the driver.Valuer interface
+func (j JSONBAny) Value() (driver.Value, error) {
+	if j == nil {
+		return nil, nil
+	}
+	return json.Marshal(j)
+}
+
+// Scan implements the sql.Scanner interface
+func (j *JSONBAny) Scan(value interface{}) error {
+	if value == nil {
+		*j = nil
+		return nil
+	}
+	bytes, ok := value.([]byte)
+	if !ok {
+		return nil
+	}
+	return json.Unmarshal(bytes, j)
+}
+
 // ToDomain converts ScheduleModel to domain.Schedule
 func (m *ScheduleModel) ToDomain() *domain.Schedule {
 	return &domain.Schedule{
-		ID:              m.ID,
-		Tenant:          m.Tenant,
-		Name:            m.Name,
-		Cron:            m.Cron,
-		Timezone:        m.Timezone,
-		TargetType:      m.TargetType,
-		HTTPMethod:      m.HTTPMethod,
-		HTTPURL:         m.HTTPURL,
-		HTTPHeaders:     map[string]string(m.HTTPHeaders),
-		HTTPBody:        m.HTTPBody,
+		ID:         m.ID,
+		Tenant:     m.Tenant,
+		Name:       m.Name,
+		Cron:       m.Cron,
+		Timezone:   m.Timezone,
+		TargetType: m.TargetType,
+		HTTPMethod: m.HTTPMethod,
+		HTTPURL:    m.HTTPURL,
+		HTTPHeaders: func() map[string]string {
+			var headers map[string]string
+			_ = json.Unmarshal(m.HTTPHeaders, &headers)
+			return headers
+		}(),
+		HTTPBody: func() map[string]any {
+			var body map[string]any
+			_ = json.Unmarshal(m.HTTPBody, &body)
+			return body
+		}(),
 		Queue:           m.Queue,
 		MaxRetry:        m.MaxRetry,
-		AttemptTimeout:  time.Duration(m.AttemptTimeout),
+		AttemptTimeout:  m.AttemptTimeout.Duration,
 		BackoffStrategy: m.BackoffStrategy,
-		UniqueWindow:    time.Duration(m.UniqueWindow),
+		UniqueWindow:    m.UniqueWindow.Duration,
 		Status:          m.Status,
 		Tags:            []string(m.Tags),
 		CreatedAt:       m.CreatedAt,
@@ -119,15 +155,17 @@ func (m *ScheduleModel) FromDomain(s *domain.Schedule) {
 	m.TargetType = s.TargetType
 	m.HTTPMethod = s.HTTPMethod
 	m.HTTPURL = s.HTTPURL
-	m.HTTPHeaders = JSONB(s.HTTPHeaders)
-	m.HTTPBody = s.HTTPBody
+	headersJSON, _ := json.Marshal(s.HTTPHeaders)
+	m.HTTPHeaders = headersJSON
+	bodyJSON, _ := json.Marshal(s.HTTPBody)
+	m.HTTPBody = bodyJSON
 	m.Queue = s.Queue
 	m.MaxRetry = s.MaxRetry
-	m.AttemptTimeout = int64(s.AttemptTimeout)
+	m.AttemptTimeout = DurationInterval{s.AttemptTimeout}
 	m.BackoffStrategy = s.BackoffStrategy
-	m.UniqueWindow = int64(s.UniqueWindow)
+	m.UniqueWindow = DurationInterval{s.UniqueWindow}
 	m.Status = s.Status
-	m.Tags = pq.StringArray(s.Tags)
+	m.Tags = s.Tags
 	m.CreatedAt = s.CreatedAt
 	m.UpdatedAt = s.UpdatedAt
 }

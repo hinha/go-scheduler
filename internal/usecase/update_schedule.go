@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/hinha/go-scheduler/internal/domain"
 	"github.com/robfig/cron/v3"
@@ -49,6 +50,11 @@ func (uc *UpdateScheduleUsecase) Execute(ctx context.Context, schedule *domain.S
 
 	// Use the same created_at as the original
 	schedule.CreatedAt = existing.CreatedAt
+
+	// Ensure UniqueWindow is at least 1 second if set, otherwise keep as is
+	if schedule.UniqueWindow > 0 && schedule.UniqueWindow < time.Second {
+		schedule.UniqueWindow = time.Second // Set minimum to 1 second as required by Asynq
+	}
 
 	// Save to repository
 	return uc.repo.Update(ctx, schedule)

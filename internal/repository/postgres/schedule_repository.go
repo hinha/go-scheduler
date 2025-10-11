@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/hinha/go-scheduler/internal/domain"
@@ -61,8 +62,8 @@ func (r *PostgresScheduleRepository) FindByTenantAndName(ctx context.Context, te
 	var model ScheduleModel
 	result := r.db.WithContext(ctx).Where("tenant = ? AND name = ?", tenant, name).First(&model)
 	if result.Error != nil {
-		if result.Error == gorm.ErrRecordNotFound {
-			return nil, fmt.Errorf("schedule not found")
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			return nil, domain.ErrNotFound
 		}
 		return nil, fmt.Errorf("failed to find schedule by tenant and name: %w", result.Error)
 	}

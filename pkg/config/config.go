@@ -9,6 +9,8 @@ import (
 	"github.com/spf13/viper"
 )
 
+var AppCfg *Config
+
 // Config holds the application configuration
 type Config struct {
 	Server        ServerConfig        `mapstructure:"server"`
@@ -26,13 +28,15 @@ type ServerConfig struct {
 
 // PostgresConfig holds the PostgreSQL configuration
 type PostgresConfig struct {
-	DSN string `mapstructure:"dsn"`
+	DSN    string `mapstructure:"dsn"`
+	Schema string `mapstructure:"schema"`
 }
 
 // RedisConfig holds the Redis configuration
 type RedisConfig struct {
-	Addr string `mapstructure:"addr"`
-	DB   int    `mapstructure:"db"`
+	Addr     string `mapstructure:"addr"`
+	Password string `mapstructure:"password"`
+	DB       int    `mapstructure:"db"`
 }
 
 // WorkersConfig holds the worker configuration
@@ -93,6 +97,7 @@ func LoadConfigWithDefaults(configPath string) *Config {
 		log.Printf("Error loading config: %v. Using default config.", err)
 		return DefaultConfig()
 	}
+	AppCfg = config
 	return config
 }
 

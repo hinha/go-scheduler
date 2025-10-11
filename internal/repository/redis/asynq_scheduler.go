@@ -53,8 +53,12 @@ func (a *AsynqSchedulerPort) EnqueueHTTP(ctx context.Context, schedule *domain.S
 	}
 
 	// Add unique option if unique window is set
-	if schedule.UniqueWindow > 0 {
+	// Asynq requires unique TTL to be at least 1s
+	if schedule.UniqueWindow >= time.Second {
 		opts = append(opts, asynq.Unique(schedule.UniqueWindow))
+	} else if schedule.UniqueWindow > 0 {
+		// If unique window is less than 1 second, use 1 second as minimum
+		opts = append(opts, asynq.Unique(time.Second))
 	}
 
 	// Enqueue the task
