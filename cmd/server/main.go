@@ -55,6 +55,7 @@ func main() {
 	db, err := postgres.NewDB(&postgres.DBConfig{
 		DSN:    cfg.Postgres.DSN, // Use DSN from the config
 		Schema: cfg.Postgres.Schema,
+		Debug:  cfg.Postgres.Debug,
 	}, logger.LogDB())
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)

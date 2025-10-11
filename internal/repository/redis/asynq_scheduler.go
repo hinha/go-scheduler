@@ -97,15 +97,16 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 	// Create a task that will be executed periodically
 	// The task payload includes schedule info for the worker
 	payload := &domain.HTTPTaskPayload{
-		ScheduleID:  schedule.ID,
-		ExecutionID: 0, // Will be set when the task is actually executed
-		Tenant:      schedule.Tenant,
-		URL:         schedule.HTTPURL,
-		Method:      schedule.HTTPMethod,
-		Headers:     schedule.HTTPHeaders,
-		Body:        schedule.HTTPBody,
-		Timeout:     int(schedule.AttemptTimeout.Seconds()),
-		SourceType:  "cron",
+		ScheduleID:     schedule.ID,
+		ExecutionID:    0, // Will be set when the task is actually executed
+		Tenant:         schedule.Tenant,
+		URL:            schedule.HTTPURL,
+		Method:         schedule.HTTPMethod,
+		Headers:        schedule.HTTPHeaders,
+		Body:           schedule.HTTPBody,
+		Timeout:        int(schedule.AttemptTimeout.Seconds()),
+		SourceType:     "cron",
+		IdempotencyKey: fmt.Sprintf("%d_%d_%d", schedule.ID, schedule.ID, time.Now().Unix()),
 	}
 
 	payloadBytes, err := json.Marshal(payload)
@@ -145,7 +146,6 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 
 	// Store the entry ID for later unregistration
 	a.registeredSchedules[schedule.ID] = entryID
-	fmt.Printf("Registered schedule %d (entry ID: %s) with cron: %s\n", schedule.ID, entryID, cronSpec)
 
 	return nil
 }
