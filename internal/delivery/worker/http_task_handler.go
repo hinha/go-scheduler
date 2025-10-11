@@ -46,7 +46,7 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	// Check if execution record exists (for scheduled tasks, ExecutionID might be 0)
 	var execution *domain.Execution
 	var err error
-	
+
 	if payload.ExecutionID > 0 {
 		// Execution record already exists (manual run)
 		execution, err = h.executionRepo.FindByID(ctx, payload.ExecutionID)
@@ -63,14 +63,14 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 			Attempt:    1,
 			SourceType: payload.SourceType,
 		}
-		
+
 		if err := h.executionRepo.Create(ctx, execution); err != nil {
 			h.logger.Error("Failed to create execution record",
 				zap.Int64("schedule_id", payload.ScheduleID),
 				zap.Error(err))
 			return fmt.Errorf("failed to create execution: %w", err)
 		}
-		
+
 		// Update payload with the new execution ID for logging purposes
 		payload.ExecutionID = execution.ID
 	}

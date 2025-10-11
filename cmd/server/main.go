@@ -132,6 +132,7 @@ func main() {
 
 	// Create a mux to register task handlers
 	mux := asynq.NewServeMux()
+	mux.Use(pkglogger.AsynqMiddleware(logger.LogExecuteTask()))
 	mux.HandleFunc("http:execute", httpTaskHandler.HandleHTTPTask)
 
 	// Start the scheduler manager

@@ -44,3 +44,8 @@ func (l *AsynqLogger) Fatal(args ...interface{}) {
 	l.logger.Fatal(fmt.Sprint(args...))
 	os.Exit(1)
 }
+
+// GetZapLogger returns the underlying zap.Logger
+func (l *AsynqLogger) GetZapLogger() *zap.Logger {
+	return l.logger
+}
