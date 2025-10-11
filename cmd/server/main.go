@@ -53,12 +53,13 @@ func main() {
 
 	// Initialize database
 	db, err := postgres.NewDB(&postgres.DBConfig{
-		DSN: cfg.Postgres.DSN, // Use DSN from the config
+		DSN:    cfg.Postgres.DSN, // Use DSN from the config
+		Schema: cfg.Postgres.Schema,
 	}, logger)
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
-	
+
 	// Get underlying SQL database to close it later
 	sqlDB, err := db.DB()
 	if err != nil {
@@ -71,14 +72,14 @@ func main() {
 	executionRepo := postgres.NewPostgresExecutionRepository(db)
 
 	// Initialize Asynq client and server
-	redisClient := asynq.NewClient(asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB})
+	redisClient := asynq.NewClient(asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password})
 	defer redisClient.Close()
 
 	// Parse queue weights from configuration
 	queueMap := parseQueueConfig(cfg.Workers.Queues)
 
 	asynqServer := asynq.NewServer(
-		asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB},
+		asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password},
 		asynq.Config{
 			Concurrency: cfg.Workers.Concurrency,
 			Queues:      queueMap,
