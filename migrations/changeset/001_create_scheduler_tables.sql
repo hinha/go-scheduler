@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS scheduler.schedules (
     http_method TEXT,
     http_url TEXT,
     http_headers JSONB,
-    http_body BYTEA,
+    http_body JSONB,
     queue TEXT NOT NULL DEFAULT 'default',
     max_retry INTEGER NOT NULL DEFAULT 5,
     attempt_timeout INTERVAL NOT NULL DEFAULT '60 seconds',

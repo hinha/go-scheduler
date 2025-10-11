@@ -1,5 +1,4 @@
 DROP TRIGGER IF EXISTS trg_schedules_updated_at ON schedules;
-DROP FUNCTION IF EXISTS set_updated_at();
 DROP INDEX IF EXISTS uq_schedules_http_target_active;
 DROP INDEX IF EXISTS idx_schedules_headers_gin;
 DROP INDEX IF EXISTS idx_schedules_tags_gin;
@@ -9,4 +8,5 @@ DROP INDEX IF EXISTS idx_schedules_tenant_created_desc;
 DROP INDEX IF EXISTS idx_schedules_tenant_status_queue;
 DROP INDEX IF EXISTS uq_schedules_uuid;
 DROP TABLE IF EXISTS schedules;
-DROP EXTENSION IF EXISTS pgcrypto;
+DROP FUNCTION IF EXISTS set_updated_at();
+-- DROP EXTENSION IF EXISTS pgcrypto;
