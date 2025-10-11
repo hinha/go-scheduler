@@ -27,6 +27,9 @@ security:
   allowlist_hosts:
     - "api.example.com"
     - "hooks.example.com"
+  # Set enable_log_encrypt to true and provide a log_encryption_key to encrypt request/response bodies in logs
+  enable_log_encrypt: false
+  log_encryption_key: ""  # Example: "my-secret-encryption-key-32chars
 
 observability:
   prometheus_addr: ":9090"

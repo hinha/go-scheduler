@@ -54,8 +54,10 @@ type WorkersConfig struct {
 
 // SecurityConfig holds the security configuration
 type SecurityConfig struct {
-	HMACKeyEnv     string   `mapstructure:"hmac_key_env"`
-	AllowlistHosts []string `mapstructure:"allowlist_hosts"`
+	HMACKeyEnv       string   `mapstructure:"hmac_key_env"`
+	AllowlistHosts   []string `mapstructure:"allowlist_hosts"`
+	LogEncryptionKey string   `mapstructure:"log_encryption_key"`
+	EnableLogEncrypt bool     `mapstructure:"enable_log_encrypt"`
 }
 
 // ObservabilityConfig holds the observability configuration

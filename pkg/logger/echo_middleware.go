@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hinha/go-scheduler/pkg/crypto"
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 )
@@ -44,7 +45,7 @@ func sanitizeHeaders(headers map[string][]string) map[string]interface{} {
 }
 
 // EchoMiddleware returns a middleware that logs HTTP requests using Zap
-func EchoMiddleware(logger *zap.Logger) echo.MiddlewareFunc {
+func EchoMiddleware(logger *zap.Logger, encryptionKey string, enableEncryption bool) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			start := time.Now()
@@ -67,6 +68,8 @@ func EchoMiddleware(logger *zap.Logger) echo.MiddlewareFunc {
 			}
 
 			// Capture headers (excluding sensitive ones to prevent credential leakage)
+			// Note: headers are already sanitized by sanitizeHeaders() which filters out
+			// Authorization, Cookie, and other sensitive headers to prevent credential leakage
 			headers := sanitizeHeaders(req.Header)
 
 			var responseBody map[string]interface{}
@@ -103,20 +106,69 @@ func EchoMiddleware(logger *zap.Logger) echo.MiddlewareFunc {
 			timestamp := start.Format("2006/01/02 15:04:05.000")
 			endTime := time.Now().Format("2006/01/02 15:04:05.000")
 
+			// Encrypt request and response bodies if encryption is enabled
+			var requestField, responseField, headerField interface{}
+			if enableEncryption && encryptionKey != "" {
+				// Convert request body to JSON string and encrypt
+				if len(requestBody) > 0 {
+					reqJSON, _ := json.Marshal(requestBody)
+					encryptedReq, err := crypto.Encrypt(string(reqJSON), encryptionKey)
+					if err == nil {
+						requestField = encryptedReq
+					} else {
+						requestField = requestBody
+					}
+				} else {
+					requestField = requestBody
+				}
+
+				// Convert response body to JSON string and encrypt
+				if len(responseBody) > 0 {
+					respJSON, _ := json.Marshal(responseBody)
+					encryptedResp, err := crypto.Encrypt(string(respJSON), encryptionKey)
+					if err == nil {
+						responseField = encryptedResp
+					} else {
+						responseField = responseBody
+					}
+				} else {
+					responseField = responseBody
+				}
+
+				if len(headers) > 0 {
+					headerJSON, _ := json.Marshal(headers)
+					encryptedResp, err := crypto.Encrypt(string(headerJSON), encryptionKey)
+					if err == nil {
+						headerField = encryptedResp
+					} else {
+						headerField = headers
+					}
+				} else {
+					headerField = headers
+				}
+			} else {
+				requestField = requestBody
+				responseField = responseBody
+			}
+
 			// Log the request with the specified format
 			fields := []zap.Field{
 				zap.String("duration", duration.String()),
 				zap.String("host", req.Host),
 				zap.String("ip_address", c.RealIP()),
 				zap.String("method", req.Method),
-				zap.String("msg", ""),
 				zap.String("path", req.URL.Path),
-				zap.Any("request", requestBody),
-				zap.Any("header", headers),
-				zap.Any("response", responseBody),
+				zap.Any("request", requestField),
+				zap.Any("header", headerField),
+				zap.Any("response", responseField),
 				zap.Int("status_code", statusCode),
 				zap.String("time", endTime),
 				zap.String("timestamp", timestamp),
+			}
+
+			// Add an encryption status field if enabled
+			if enableEncryption && encryptionKey != "" {
+				fields = append(fields, zap.Bool("encrypted", true))
 			}
 
 			// Log based on level
