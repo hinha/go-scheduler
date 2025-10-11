@@ -1,5 +1,9 @@
 server:
+  mode: "debug"
   http_addr: ":8080"
+  logging:
+    encoding: "console"
+    level: "info"
 
 postgres:
   dsn: "postgres://postgres:password@localhost:5432/scheduler?sslmode=disable"

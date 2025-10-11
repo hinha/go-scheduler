@@ -46,20 +46,16 @@ func main() {
 	cfg := config.LoadConfigWithDefaults("configs/app.yaml")
 
 	// Initialize logger
-	logger, err := zap.NewProduction()
+	logger, err := pkglogger.NewLogger(cfg.Server.Mode, cfg.Server.Logging.Encoding, cfg.Server.Logging.Level)
 	if err != nil {
-		log.Fatal("Failed to initialize logger:", err)
+		panic(err)
 	}
-	defer logger.Sync()
-
-	// Create asynq logger adapter
-	asynqLogger := pkglogger.NewZapLogger(logger)
 
 	// Initialize database
 	db, err := postgres.NewDB(&postgres.DBConfig{
 		DSN:    cfg.Postgres.DSN, // Use DSN from the config
 		Schema: cfg.Postgres.Schema,
-	}, logger)
+	}, logger.LogDB())
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
@@ -83,19 +79,21 @@ func main() {
 	asynqScheduler := asynq.NewScheduler(
 		asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password},
 		&asynq.SchedulerOpts{
-			Logger: asynqLogger,
+			Logger: logger.LogQueue(),
 		},
 	)
 
 	// Parse queue weights from configuration
-	queueMap := parseQueueConfig(cfg.Workers.Queues)
+	queueMap := parseQueueConfig(cfg.Workers.Queues) // TODO
+	// TODO create project id base google cloud, make tenant is project id
+	//
 
 	asynqServer := asynq.NewServer(
 		asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password},
 		asynq.Config{
 			Concurrency: cfg.Workers.Concurrency,
 			Queues:      queueMap,
-			Logger:      asynqLogger,
+			Logger:      logger.LogQueue(),
 		},
 	)
 
@@ -115,7 +113,7 @@ func main() {
 	listExecutionsUsecase := usecase.NewListExecutionsUsecase(executionRepo)
 
 	// Initialize scheduler manager
-	schedulerManager := scheduler.NewSchedulerManager(scheduleRepo, executionRepo, schedulerPort, clock, logger)
+	schedulerManager := scheduler.NewSchedulerManager(scheduleRepo, executionRepo, schedulerPort, clock, logger.LogScheduler())
 
 	// Initialize HTTP handlers
 	scheduleHandler := http.NewScheduleHandler(
@@ -129,7 +127,7 @@ func main() {
 	executionHandler := http.NewExecutionHandler(listExecutionsUsecase)
 
 	// Initialize worker
-	httpTaskHandler := worker.NewHTTPTaskHandler(executionRepo, logger)
+	httpTaskHandler := worker.NewHTTPTaskHandler(executionRepo, logger.LogExecuteTask())
 
 	// Create a mux to register task handlers
 	mux := asynq.NewServeMux()

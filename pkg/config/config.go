@@ -24,6 +24,11 @@ type Config struct {
 // ServerConfig holds the HTTP server configuration
 type ServerConfig struct {
 	HTTPAddr string `mapstructure:"http_addr"`
+	Mode     string `mapstructure:"mode"`
+	Logging  struct {
+		Encoding string `mapstructure:"encoding"`
+		Level    string `mapstructure:"level"`
+	} `mapstructure:"logging"`
 }
 
 // PostgresConfig holds the PostgreSQL configuration
