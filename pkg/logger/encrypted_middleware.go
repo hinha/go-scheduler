@@ -34,6 +34,8 @@ func EncryptedEchoMiddleware(logger *zap.Logger, encryptionKey string, enableEnc
 			}
 
 			// Capture headers (excluding sensitive ones to prevent credential leakage)
+			// Note: headers are already sanitized by sanitizeHeaders() which filters out
+			// Authorization, Cookie, and other sensitive headers to prevent credential leakage
 			headers := sanitizeHeaders(req.Header)
 
 			var responseBody map[string]interface{}

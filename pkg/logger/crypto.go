@@ -26,6 +26,13 @@ func Encrypt(plaintext string, key string) (string, error) {
 	// Convert plaintext to bytes
 	plaintextBytes := []byte(plaintext)
 
+	// Check for potential overflow in allocation size
+	// Limit plaintext to reasonable size to prevent overflow
+	const maxPlaintextSize = 1024 * 1024 // 1MB limit
+	if len(plaintextBytes) > maxPlaintextSize {
+		return "", errors.New("plaintext too large")
+	}
+
 	// Create a ciphertext byte slice with space for IV + encrypted data
 	ciphertext := make([]byte, aes.BlockSize+len(plaintextBytes))
 
