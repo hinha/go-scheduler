@@ -18,7 +18,7 @@ type Logger interface {
 	LogDB() *zap.Logger
 	LogQueue() *AsynqLogger
 	LogScheduler() *zap.Logger
-	LogExecuteTask() *zap.Logger
+	LogJob() *zap.Logger
 	LogHTTP() *zap.Logger
 }
 
@@ -77,11 +77,11 @@ func (l *ZapLogger) LogQueue() *AsynqLogger {
 }
 
 func (l *ZapLogger) LogScheduler() *zap.Logger {
-	return l.logger.Named("scheduler")
+	return l.logger.Named("manager")
 }
 
-func (l *ZapLogger) LogExecuteTask() *zap.Logger {
-	return l.logger.Named("execute_task")
+func (l *ZapLogger) LogJob() *zap.Logger {
+	return l.logger.Named("job")
 }
 
 func (l *ZapLogger) LogHTTP() *zap.Logger {

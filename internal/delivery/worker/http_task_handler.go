@@ -46,7 +46,7 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	// Check if execution record exists (for scheduled tasks, ExecutionID might be 0)
 	var execution *domain.Execution
 	var err error
-	
+
 	if payload.ExecutionID > 0 {
 		// Execution record already exists (manual run)
 		execution, err = h.executionRepo.FindByID(ctx, payload.ExecutionID)
@@ -57,20 +57,20 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	} else {
 		// Create execution record for scheduled task
 		execution = &domain.Execution{
-			ScheduleID: payload.ScheduleID,
+			ScheduleID: payload.RefId,
 			EnqueuedAt: time.Now(),
 			Status:     domain.ExecutionStatusEnqueued,
 			Attempt:    1,
 			SourceType: payload.SourceType,
 		}
-		
+
 		if err := h.executionRepo.Create(ctx, execution); err != nil {
 			h.logger.Error("Failed to create execution record",
-				zap.Int64("schedule_id", payload.ScheduleID),
+				zap.Int64("schedule_id", payload.RefId),
 				zap.Error(err))
 			return fmt.Errorf("failed to create execution: %w", err)
 		}
-		
+
 		// Update payload with the new execution ID for logging purposes
 		payload.ExecutionID = execution.ID
 	}
@@ -102,12 +102,6 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	if payload.IdempotencyKey != "" {
 		req.Header.Set("Idempotency-Key", payload.IdempotencyKey)
 	}
-
-	h.logger.Info("Executing HTTP request",
-		zap.String("url", payload.URL),
-		zap.String("method", payload.Method),
-		zap.Int64("schedule_id", payload.ScheduleID),
-		zap.Int64("execution_id", payload.ExecutionID))
 
 	// Execute the HTTP request
 	resp, err := h.httpClient.Do(req)
@@ -158,12 +152,6 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 
 	// Update execution in database
 	h.updateExecution(ctx, execution)
-
-	h.logger.Info("HTTP request completed",
-		zap.Int("status_code", resp.StatusCode),
-		zap.Duration("duration", duration),
-		zap.Int64("schedule_id", payload.ScheduleID),
-		zap.Int64("execution_id", payload.ExecutionID))
 
 	return nil
 }

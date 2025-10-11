@@ -14,6 +14,7 @@ import (
 // ScheduleModel represents the schedule table model for GORM
 type ScheduleModel struct {
 	ID              int64            `gorm:"primaryKey;column:id"`
+	UUID            string           `gorm:"column:uuid;unique;not null;default:gen_random_uuid()"`
 	Tenant          string           `gorm:"column:tenant;not null"`
 	Name            string           `gorm:"column:name;not null"`
 	Cron            string           `gorm:"column:cron;not null"`
@@ -42,6 +43,7 @@ func (ScheduleModel) TableName() string {
 // ExecutionModel represents the execution table model for GORM
 type ExecutionModel struct {
 	ID             int64      `gorm:"primaryKey;column:id"`
+	UUID           string     `gorm:"column:uuid;unique;not null;default:gen_random_uuid()"`
 	ScheduleID     int64      `gorm:"column:schedule_id;not null"`
 	EnqueuedAt     time.Time  `gorm:"column:enqueued_at;not null"`
 	StartedAt      *time.Time `gorm:"column:started_at"`
@@ -116,6 +118,7 @@ func (j *JSONBAny) Scan(value interface{}) error {
 func (m *ScheduleModel) ToDomain() *domain.Schedule {
 	return &domain.Schedule{
 		ID:         m.ID,
+		UUID:       m.UUID,
 		Tenant:     m.Tenant,
 		Name:       m.Name,
 		Cron:       m.Cron,

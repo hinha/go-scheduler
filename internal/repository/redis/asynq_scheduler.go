@@ -16,7 +16,7 @@ type AsynqSchedulerPort struct {
 	scheduler *asynq.Scheduler
 	client    *asynq.Client
 	// Track registered schedules to manage them
-	registeredSchedules map[int64]string // map[scheduleID]entryID
+	registeredSchedules map[string]string // map[scheduleID]entryID
 	mu                  sync.RWMutex
 }
 
@@ -25,14 +25,15 @@ func NewAsynqSchedulerPort(scheduler *asynq.Scheduler, client *asynq.Client) *As
 	return &AsynqSchedulerPort{
 		scheduler:           scheduler,
 		client:              client,
-		registeredSchedules: make(map[int64]string),
+		registeredSchedules: make(map[string]string),
 	}
 }
 
 func (a *AsynqSchedulerPort) EnqueueHTTP(ctx context.Context, schedule *domain.Schedule, executionID int64, sourceType string) error {
 	// Prepare the payload
 	payload := &domain.HTTPTaskPayload{
-		ScheduleID:     schedule.ID,
+		JobID:          schedule.UUID,
+		RefId:          schedule.ID,
 		ExecutionID:    executionID,
 		Tenant:         schedule.Tenant,
 		URL:            schedule.HTTPURL,
@@ -86,18 +87,19 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 	defer a.mu.Unlock()
 
 	// Unregister existing entry if already registered
-	if entryID, exists := a.registeredSchedules[schedule.ID]; exists {
+	if entryID, exists := a.registeredSchedules[schedule.UUID]; exists {
 		if err := a.scheduler.Unregister(entryID); err != nil {
 			// Log error but continue to register new entry
-			fmt.Printf("Warning: failed to unregister schedule %d: %v\n", schedule.ID, err)
+			fmt.Printf("Warning: failed to unregister schedule %d: %v\n", schedule.UUID, err)
 		}
-		delete(a.registeredSchedules, schedule.ID)
+		delete(a.registeredSchedules, schedule.UUID)
 	}
 
 	// Create a task that will be executed periodically
 	// The task payload includes schedule info for the worker
 	payload := &domain.HTTPTaskPayload{
-		ScheduleID:     schedule.ID,
+		JobID:          schedule.UUID,
+		RefId:          schedule.ID,
 		ExecutionID:    0, // Will be set when the task is actually executed
 		Tenant:         schedule.Tenant,
 		URL:            schedule.HTTPURL,
@@ -106,7 +108,7 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 		Body:           schedule.HTTPBody,
 		Timeout:        int(schedule.AttemptTimeout.Seconds()),
 		SourceType:     "cron",
-		IdempotencyKey: fmt.Sprintf("%d_%d_%d", schedule.ID, schedule.ID, time.Now().Unix()),
+		IdempotencyKey: fmt.Sprintf("%d_%d", schedule.ID, time.Now().Unix()),
 	}
 
 	payloadBytes, err := json.Marshal(payload)
@@ -145,13 +147,13 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 	}
 
 	// Store the entry ID for later unregistration
-	a.registeredSchedules[schedule.ID] = entryID
+	a.registeredSchedules[schedule.UUID] = entryID
 
 	return nil
 }
 
 // UnregisterSchedule unregisters a schedule from the asynq.Scheduler
-func (a *AsynqSchedulerPort) UnregisterSchedule(scheduleID int64) error {
+func (a *AsynqSchedulerPort) UnregisterSchedule(scheduleID string) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
@@ -162,11 +164,10 @@ func (a *AsynqSchedulerPort) UnregisterSchedule(scheduleID int64) error {
 	}
 
 	if err := a.scheduler.Unregister(entryID); err != nil {
-		return fmt.Errorf("failed to unregister schedule %d: %w", scheduleID, err)
+		return fmt.Errorf("failed to unregister schedule %s: %w", scheduleID, err)
 	}
 
 	delete(a.registeredSchedules, scheduleID)
-	fmt.Printf("Unregistered schedule %d (entry ID: %s)\n", scheduleID, entryID)
 
 	return nil
 }

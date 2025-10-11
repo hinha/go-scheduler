@@ -11,10 +11,10 @@ import (
 
 // MockExecutionRepository is a mock implementation of domain.ExecutionRepository
 type MockExecutionRepository struct {
-	CreateFunc           func(ctx context.Context, execution *domain.Execution) error
-	UpdateFunc           func(ctx context.Context, execution *domain.Execution) error
-	FindByIDFunc         func(ctx context.Context, id int64) (*domain.Execution, error)
-	ListByScheduleIDFunc func(ctx context.Context, scheduleID int64, limit, offset int) ([]*domain.Execution, error)
+	CreateFunc            func(ctx context.Context, execution *domain.Execution) error
+	UpdateFunc            func(ctx context.Context, execution *domain.Execution) error
+	FindByIDFunc          func(ctx context.Context, id int64) (*domain.Execution, error)
+	ListByScheduleIDFunc  func(ctx context.Context, scheduleID int64, limit, offset int) ([]*domain.Execution, error)
 	CountByScheduleIDFunc func(ctx context.Context, scheduleID int64) (int64, error)
 }
 
@@ -150,10 +150,10 @@ func TestRunNowScheduleUsecase_Execute(t *testing.T) {
 			mockSchedule: &MockScheduleRepository{
 				FindByIDFunc: func(ctx context.Context, id int64) (*domain.Schedule, error) {
 					return &domain.Schedule{
-						ID:         id,
-						Tenant:     "test-tenant",
-						Name:       "test-schedule",
-						Status:     domain.ScheduleStatusActive,
+						ID:     id,
+						Tenant: "test-tenant",
+						Name:   "test-schedule",
+						Status: domain.ScheduleStatusActive,
 					}, nil
 				},
 			},
@@ -177,10 +177,10 @@ func TestRunNowScheduleUsecase_Execute(t *testing.T) {
 			mockSchedule: &MockScheduleRepository{
 				FindByIDFunc: func(ctx context.Context, id int64) (*domain.Schedule, error) {
 					return &domain.Schedule{
-						ID:         id,
-						Tenant:     "test-tenant",
-						Name:       "test-schedule",
-						Status:     domain.ScheduleStatusActive,
+						ID:     id,
+						Tenant: "test-tenant",
+						Name:   "test-schedule",
+						Status: domain.ScheduleStatusActive,
 					}, nil
 				},
 			},
