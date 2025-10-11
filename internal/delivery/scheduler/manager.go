@@ -30,7 +30,7 @@ type SchedulerManager struct {
 type SchedulerPortExtended interface {
 	domain.SchedulerPort
 	RegisterSchedule(ctx context.Context, schedule *domain.Schedule, executionRepo domain.ExecutionRepository) error
-	UnregisterSchedule(scheduleID int64) error
+	UnregisterSchedule(scheduleID string) error
 }
 
 // NewSchedulerManager creates a new SchedulerManager
@@ -108,12 +108,12 @@ func (sm *SchedulerManager) loadSchedules() error {
 	for _, schedule := range schedules {
 		if err := sm.schedulerPort.RegisterSchedule(sm.ctx, schedule, sm.executionRepo); err != nil {
 			sm.logger.Error("Failed to register schedule",
-				zap.Int64("schedule_id", schedule.ID),
+				zap.String("id", schedule.UUID),
 				zap.String("name", schedule.Name),
 				zap.Error(err))
 		} else {
 			sm.logger.Info("Registered schedule",
-				zap.Int64("schedule_id", schedule.ID),
+				zap.String("id", schedule.UUID),
 				zap.String("name", schedule.Name),
 				zap.String("cron", schedule.Cron),
 				zap.String("timezone", schedule.Timezone))

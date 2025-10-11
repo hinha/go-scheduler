@@ -17,7 +17,6 @@ func AsynqMiddleware(logger *zap.Logger) asynq.MiddlewareFunc {
 			start := time.Now()
 
 			// Get task information
-			taskType := t.Type()
 			var payload map[string]interface{}
 			if len(t.Payload()) > 0 {
 				_ = json.Unmarshal(t.Payload(), &payload)
@@ -46,7 +45,6 @@ func AsynqMiddleware(logger *zap.Logger) asynq.MiddlewareFunc {
 
 			// Prepare log fields
 			fields := []zap.Field{
-				zap.String("task_type", taskType),
 				zap.String("status", status),
 				zap.String("duration", duration.String()),
 				zap.Any("payload", payload),
@@ -62,9 +60,9 @@ func AsynqMiddleware(logger *zap.Logger) asynq.MiddlewareFunc {
 			// Log based on level
 			switch logLevel {
 			case zap.ErrorLevel:
-				logger.Error("Task processing completed", fields...)
+				logger.Error("uncompleted", fields...)
 			default:
-				logger.Info("Task processing completed", fields...)
+				logger.Info("completed", fields...)
 			}
 
 			return err

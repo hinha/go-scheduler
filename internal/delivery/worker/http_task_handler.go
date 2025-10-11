@@ -57,7 +57,7 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	} else {
 		// Create execution record for scheduled task
 		execution = &domain.Execution{
-			ScheduleID: payload.ScheduleID,
+			ScheduleID: payload.RefId,
 			EnqueuedAt: time.Now(),
 			Status:     domain.ExecutionStatusEnqueued,
 			Attempt:    1,
@@ -66,7 +66,7 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 
 		if err := h.executionRepo.Create(ctx, execution); err != nil {
 			h.logger.Error("Failed to create execution record",
-				zap.Int64("schedule_id", payload.ScheduleID),
+				zap.Int64("schedule_id", payload.RefId),
 				zap.Error(err))
 			return fmt.Errorf("failed to create execution: %w", err)
 		}
@@ -102,12 +102,6 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	if payload.IdempotencyKey != "" {
 		req.Header.Set("Idempotency-Key", payload.IdempotencyKey)
 	}
-
-	h.logger.Info("Executing HTTP request",
-		zap.String("url", payload.URL),
-		zap.String("method", payload.Method),
-		zap.Int64("schedule_id", payload.ScheduleID),
-		zap.Int64("execution_id", payload.ExecutionID))
 
 	// Execute the HTTP request
 	resp, err := h.httpClient.Do(req)
@@ -158,12 +152,6 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 
 	// Update execution in database
 	h.updateExecution(ctx, execution)
-
-	h.logger.Info("HTTP request completed",
-		zap.Int("status_code", resp.StatusCode),
-		zap.Duration("duration", duration),
-		zap.Int64("schedule_id", payload.ScheduleID),
-		zap.Int64("execution_id", payload.ExecutionID))
 
 	return nil
 }

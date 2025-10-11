@@ -7,6 +7,7 @@ import (
 // Schedule represents a scheduled task
 type Schedule struct {
 	ID              int64             `json:"id"`
+	UUID            string            `json:"uuid"`
 	Tenant          string            `json:"tenant"`
 	Name            string            `json:"name"`
 	Cron            string            `json:"cron"`

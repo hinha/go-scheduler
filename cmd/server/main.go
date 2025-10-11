@@ -128,11 +128,11 @@ func main() {
 	executionHandler := http.NewExecutionHandler(listExecutionsUsecase)
 
 	// Initialize worker
-	httpTaskHandler := worker.NewHTTPTaskHandler(executionRepo, logger.LogExecuteTask())
+	httpTaskHandler := worker.NewHTTPTaskHandler(executionRepo, logger.LogJob())
 
 	// Create a mux to register task handlers
 	mux := asynq.NewServeMux()
-	mux.Use(pkglogger.AsynqMiddleware(logger.LogExecuteTask()))
+	mux.Use(pkglogger.AsynqMiddleware(logger.LogJob()))
 	mux.HandleFunc("http:execute", httpTaskHandler.HandleHTTPTask)
 
 	// Start the scheduler manager
