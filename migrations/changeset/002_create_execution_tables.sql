@@ -4,7 +4,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE TABLE IF NOT EXISTS scheduler.executions (
     id BIGSERIAL PRIMARY KEY,
     uuid UUID NOT NULL DEFAULT gen_random_uuid(),
-    schedule_id BIGINT NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+    schedule_id BIGINT NOT NULL REFERENCES scheduler.schedules(id) ON DELETE CASCADE,
     enqueued_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     started_at   TIMESTAMPTZ,
     finished_at  TIMESTAMPTZ,
@@ -51,9 +51,29 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_exec_sched_enqueued_attempt
 CREATE INDEX IF NOT EXISTS idx_exec_trace_id ON scheduler.executions (trace_id);
 CREATE INDEX IF NOT EXISTS idx_exec_error_trgm ON scheduler.executions USING GIN (error_msg gin_trgm_ops);
 
-ALTER TABLE scheduler.executions
-    ADD CONSTRAINT chk_status_enum
-        CHECK (status IN ('ENQUEUED','RUNNING','SUCCEEDED','FAILED','CANCELED'));
-ALTER TABLE scheduler.executions
-    ADD CONSTRAINT chk_source_enum
-        CHECK (source_type IN ('cron','manual','retry','api','hook'));
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_status_enum'
+          AND conrelid = 'scheduler.executions'::regclass
+    ) THEN
+        ALTER TABLE scheduler.executions
+            ADD CONSTRAINT chk_status_enum
+            CHECK (status IN ('ENQUEUED','RUNNING','SUCCEEDED','FAILED','CANCELED'));
+    END IF;
+END
+$$;
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_source_enum'
+          AND conrelid = 'scheduler.executions'::regclass
+    ) THEN
+        ALTER TABLE scheduler.executions
+            ADD CONSTRAINT chk_source_enum
+            CHECK (source_type IN ('cron','manual','retry','api','hook'));
+    END IF;
+END
+$$;
