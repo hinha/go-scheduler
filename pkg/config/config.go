@@ -54,8 +54,10 @@ type WorkersConfig struct {
 
 // SecurityConfig holds the security configuration
 type SecurityConfig struct {
-	HMACKeyEnv     string   `mapstructure:"hmac_key_env"`
-	AllowlistHosts []string `mapstructure:"allowlist_hosts"`
+	HMACKeyEnv        string   `mapstructure:"hmac_key_env"`
+	AllowlistHosts    []string `mapstructure:"allowlist_hosts"`
+	LogEncryptionKey  string   `mapstructure:"log_encryption_key"`
+	EnableLogEncrypt  bool     `mapstructure:"enable_log_encrypt"`
 }
 
 // ObservabilityConfig holds the observability configuration
@@ -135,6 +137,8 @@ func DefaultConfig() *Config {
 				"api.example.com",
 				"hooks.example.com",
 			},
+			LogEncryptionKey: "",
+			EnableLogEncrypt: false,
 		},
 		Observability: ObservabilityConfig{
 			PrometheusAddr:  ":9090",
@@ -170,6 +174,8 @@ func setDefaults() {
 		"api.example.com",
 		"hooks.example.com",
 	})
+	viper.SetDefault("security.log_encryption_key", "")
+	viper.SetDefault("security.enable_log_encrypt", false)
 
 	// Observability
 	viper.SetDefault("observability.prometheus_addr", ":9090")
