@@ -11,26 +11,34 @@ A cloud-native scheduler service built with Go, following Clean Architecture pri
 - **Deduplication**: Idempotency support and unique task windows
 - **Execution History**: Complete audit trail of task executions
 - **Security**: HMAC signatures for webhook verification and domain allowlists
+- **API Documentation**: Interactive Swagger/OpenAPI documentation
 - **Observability**: Prometheus metrics and Asynq monitoring dashboard
 - **API Control**: RESTful API to manage schedules (create, update, pause, resume, run now)
 
 ## Architecture
 
-This project follows Clean Architecture principles:
+This project follows Domain-Driven Design (DDD) and Clean Architecture principles:
 
 ```
 ┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   interface     │───▶│    usecase       │───▶│    domain       │
+│   delivery      │───▶│    usecase       │───▶│    domain       │
 │   (HTTP, Worker)│    │  (Business Logic)│    │  (Entities &   │
 └─────────────────┘    └──────────────────┘    │   Interfaces)   │
                                               └─────────────────┘
                                                        │
                                                        ▼
                                           ┌─────────────────────┐
-                                          │  infrastructure     │
-                                          │ (DB, Redis, Config) │
+                                          │   repository        │
+                                          │ (Postgres, Redis)   │
                                           └─────────────────────┘
 ```
+
+**Key Layers:**
+- **Domain**: Core business entities and rules (Schedule, Execution, etc.)
+- **Usecase**: Application-specific business logic
+- **Delivery**: External interfaces (HTTP API, Workers, Scheduler)
+- **Repository**: Data persistence implementations
+- **Config**: Shared configuration management
 
 ## Stack
 
@@ -39,6 +47,7 @@ This project follows Clean Architecture principles:
 - **Database**: PostgreSQL 16
 - **Message Queue**: Redis with Asynq
 - **Cron Library**: robfig/cron v3
+- **API Documentation**: Swagger/OpenAPI with swaggo
 - **Observability**: Prometheus metrics, Asynqmon dashboard
 - **Logging**: Zap logger
 
@@ -58,6 +67,7 @@ docker-compose up -d
 
 # The services will be available at:
 # - API: http://localhost:8080
+# - Swagger UI: http://localhost:8080/swagger/index.html
 # - AsynqMon: http://localhost:8081
 # - PostgreSQL: localhost:5432
 # - Redis: localhost:6379
@@ -79,6 +89,12 @@ go run main.go
 
 ## API Endpoints
 
+All API endpoints are documented using Swagger/OpenAPI. You can access the interactive API documentation at:
+
+**Swagger UI**: `http://localhost:8080/swagger/index.html`
+
+### Available Endpoints
+
 - `POST /v1/schedules` — Create a new schedule
 - `PUT /v1/schedules/{id}` — Update an existing schedule
 - `POST /v1/schedules/{id}:pause` — Pause a schedule
@@ -86,6 +102,32 @@ go run main.go
 - `POST /v1/schedules/{id}:runNow` — Execute a schedule immediately
 - `GET /v1/schedules` — List schedules with filtering
 - `GET /v1/schedules/{schedule_id}/executions` — List execution history for a schedule
+
+### Example: Create a Schedule
+
+```bash
+curl -X POST http://localhost:8080/v1/schedules \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tenant": "acme",
+    "name": "Daily Report",
+    "cron": "0 9 * * *",
+    "timezone": "Asia/Jakarta",
+    "target_type": "http",
+    "http_method": "POST",
+    "http_url": "https://api.example.com/webhook",
+    "http_headers": {
+      "Content-Type": "application/json"
+    },
+    "http_body": "{\"key\":\"value\"}",
+    "queue": "default",
+    "max_retry": 3,
+    "attempt_timeout": 30000000000,
+    "backoff": "exponential",
+    "unique_window": 3600000000000,
+    "tags": ["report", "daily"]
+  }'
+```
 
 ## Configuration
 
@@ -101,17 +143,26 @@ The application can be configured via `configs/app.yaml` or environment variable
 
 ### Project Structure
 
+This project follows Domain-Driven Design (DDD) principles with a clean architecture:
+
 ```
-├── domain/              # Domain entities and interfaces
-├── usecase/             # Business logic
-├── interface/           # HTTP handlers, workers, scheduler
-│   ├── http/            # Echo handlers
-│   ├── worker/          # Asynq task handlers
-│   └── scheduler/       # Cron scheduler
-├── infrastructure/      # Database, Redis, config implementations
-├── configs/             # Configuration files
-├── migrations/          # Database migrations
-└── main.go              # Application entry point
+├── cmd/                    # Application entry points
+│   └── server/            # Main server application
+│       └── main.go        # Application bootstrap
+├── internal/              # Private application code
+│   ├── domain/           # Domain entities and business rules
+│   ├── usecase/          # Application business logic
+│   ├── delivery/         # Delivery/Interface layer
+│   │   ├── http/         # Echo HTTP handlers
+│   │   ├── worker/       # Asynq task handlers
+│   │   └── scheduler/    # Cron scheduler
+│   └── repository/       # Data persistence layer
+│       ├── postgres/     # PostgreSQL implementations
+│       └── redis/        # Redis implementations
+├── pkg/                   # Public libraries
+│   └── config/           # Configuration management
+├── configs/              # Configuration files
+└── migrations/           # Database migrations
 ```
 
 ## Contributing

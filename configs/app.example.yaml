@@ -1,25 +1,36 @@
 server:
+  mode: "debug"
   http_addr: ":8080"
+  logging:
+    encoding: "console"
+    level: "info"
 
 postgres:
   dsn: "postgres://postgres:password@localhost:5432/scheduler?sslmode=disable"
+  schema: "public"
+  debug: true
 
 redis:
   addr: "localhost:6379"
+  password: "password"
   db: 0
 
 workers:
   concurrency: 20
-  queues:
-    - "default:10"
-    - "acme:default=10"
-    - "beta:default=10"
+  partitionsId: ["1", "2"]
+  thresholdPending: 1000
+  thresholdLatency: 30s
+  thresholdUtilization: 0.95
+  timeout: 60s
 
 security:
   hmac_key_env: "SCHEDULER_HMAC_KEY"
   allowlist_hosts:
     - "api.example.com"
     - "hooks.example.com"
+  # Set enable_log_encrypt to true and provide a log_encryption_key to encrypt request/response bodies in logs
+  enable_log_encrypt: false
+  log_encryption_key: ""  # Example: "my-secret-encryption-key-32chars
 
 observability:
   prometheus_addr: ":9090"

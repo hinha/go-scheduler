@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS scheduler.schedules (
     http_method TEXT,
     http_url TEXT,
     http_headers JSONB,
-    http_body BYTEA,
+    http_body JSONB,
     queue TEXT NOT NULL DEFAULT 'default',
     max_retry INTEGER NOT NULL DEFAULT 5,
     attempt_timeout INTERVAL NOT NULL DEFAULT '60 seconds',
@@ -45,9 +45,6 @@ CREATE INDEX IF NOT EXISTS idx_schedules_tags_gin
 CREATE INDEX IF NOT EXISTS idx_schedules_headers_gin
     ON scheduler.schedules USING GIN (http_headers);
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_schedules_http_target_active
-    ON scheduler.schedules (tenant, target_type, http_method, http_url, cron, tz)
-    WHERE (status = 'ACTIVE' AND target_type = 'HTTP');
 
 -- trigger updated_at
 CREATE OR REPLACE FUNCTION set_updated_at()

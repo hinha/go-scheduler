@@ -1,34 +1,70 @@
-# Use the official Golang image to create a build artifact
-FROM golang:1.21-alpine AS builder
+################
+# BUILD BINARY #
+################
+FROM golang:1.24-alpine AS builder
 
-# Set destination for the final binary
+ENV TZ=Asia/Jakarta
+RUN apk add --no-cache ca-certificates git openssh-client bash jq curl tzdata build-base \
+  && update-ca-certificates
+
 WORKDIR /app
 
-# Copy go mod files
+# Ambil modul dulu untuk cache layer
 COPY go.mod go.sum ./
+# BuildKit cache untuk go mod
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
 
-# Download dependencies
-RUN go mod download
-
-# Copy source code
+# Copy source belakangan biar cache ke-reuse
 COPY . .
 
-# Build the binary
-RUN CGO_ENABLED=0 GOOS=linux go build -o github.com/hinha/go-scheduler .
+# Install swaggo CLI
+#RUN go install github.com/swaggo/swag/v2/cmd/swag@latest
 
-# Final image
+# Generate docs (pastikan path main sesuai proyekmu)
+#RUN swag init -g cmd/server/main.go -o docs --parseDependency
+
+# Build: sematkan metadata via ldflags (ARG biar bisa diisi dari workflow)
+ARG APP_VERSION=dev
+ARG APP_ENV=dev
+ARG GIT_SHA=unknown
+ARG BUILT_AT=unknown
+
+# BuildKit cache untuk kompilasi
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -tags "netgo osusergo timetzdata" \
+      -ldflags "-s -w \
+        -X 'main.Version=${APP_VERSION}' \
+        -X 'main.Env=${APP_ENV}' \
+        -X 'main.Commit=${GIT_SHA}' \
+        -X 'main.BuiltAt=${BUILT_AT}'" \
+      -o /out/app ./cmd/server/main.go
+
+
+#####################
+# MAKE SMALL BINARY #
+#####################
 FROM alpine:latest
 
-# Install ca-certificates for HTTPS requests
-RUN apk --no-cache add ca-certificates
+ENV TZ=Asia/Jakarta
+RUN apk add --no-cache ca-certificates tzdata bash busybox-extras \
+  && update-ca-certificates \
+  && ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime \
+  && echo "$TZ" > /etc/timezone
 
-WORKDIR /root/
+# Non-root user
+RUN addgroup -S scheduler-admin && adduser -S scheduler-admin -G scheduler-admin
 
-# Copy the binary from the builder stage
-COPY --from=builder /app/github.com/hinha/go-scheduler .
+WORKDIR /app
 
-# Expose port
+# Salin artefak yang dibutuhkan saja
+COPY --from=builder /out/app /app/go-scheduler
+COPY --from=builder /app/docs /app/docs
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+
+# Struktur kerja & izin
+RUN mkdir -p /app/logs && chown -R scheduler-admin:scheduler-admin /app
+USER scheduler-admin
+
 EXPOSE 8080
-
-# Run the binary
-CMD ["./github.com/hinha/go-scheduler"]
+ENTRYPOINT ["/app/go-scheduler"]
