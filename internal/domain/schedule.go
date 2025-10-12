@@ -7,6 +7,7 @@ import (
 // Schedule represents a scheduled task
 type Schedule struct {
 	ID              int64             `json:"id"`
+	UUID            string            `json:"uuid"`
 	Tenant          string            `json:"tenant"`
 	Name            string            `json:"name"`
 	Cron            string            `json:"cron"`
@@ -23,8 +24,8 @@ type Schedule struct {
 	UniqueWindow    time.Duration     `json:"unique_window"`
 	Status          string            `json:"status"` // ACTIVE or PAUSED
 	Tags            []string          `json:"tags"`
-	CreatedAt       time.Time         `json:"created_at"`
-	UpdatedAt       time.Time         `json:"updated_at"`
+	CreatedAt       time.Time         `json:"-"`
+	UpdatedAt       time.Time         `json:"-"`
 }
 
 // ScheduleStatus constants

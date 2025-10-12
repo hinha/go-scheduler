@@ -1,5 +1,4 @@
 DROP TRIGGER IF EXISTS trg_schedules_updated_at ON schedules;
-DROP INDEX IF EXISTS uq_schedules_http_target_active;
 DROP INDEX IF EXISTS idx_schedules_headers_gin;
 DROP INDEX IF EXISTS idx_schedules_tags_gin;
 DROP INDEX IF EXISTS idx_schedules_status;

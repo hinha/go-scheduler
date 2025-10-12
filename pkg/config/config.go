@@ -24,12 +24,18 @@ type Config struct {
 // ServerConfig holds the HTTP server configuration
 type ServerConfig struct {
 	HTTPAddr string `mapstructure:"http_addr"`
+	Mode     string `mapstructure:"mode"`
+	Logging  struct {
+		Encoding string `mapstructure:"encoding"`
+		Level    string `mapstructure:"level"`
+	} `mapstructure:"logging"`
 }
 
 // PostgresConfig holds the PostgreSQL configuration
 type PostgresConfig struct {
 	DSN    string `mapstructure:"dsn"`
 	Schema string `mapstructure:"schema"`
+	Debug  bool   `mapstructure:"debug"`
 }
 
 // RedisConfig holds the Redis configuration
@@ -41,15 +47,20 @@ type RedisConfig struct {
 
 // WorkersConfig holds the worker configuration
 type WorkersConfig struct {
-	Concurrency int           `mapstructure:"concurrency"`
-	Queues      []string      `mapstructure:"queues"`
-	Timeout     time.Duration `mapstructure:"timeout"`
+	Concurrency          int           `mapstructure:"concurrency"`
+	PartitionsID         []string      `mapstructure:"partitionsId"`
+	Timeout              time.Duration `mapstructure:"timeout"`
+	ThresholdPending     int           `mapstructure:"threshold_pending"`
+	ThresholdLatency     time.Duration `mapstructure:"threshold_latency"`
+	ThresholdUtilization float64       `mapstructure:"threshold_utilization"`
 }
 
 // SecurityConfig holds the security configuration
 type SecurityConfig struct {
-	HMACKeyEnv     string   `mapstructure:"hmac_key_env"`
-	AllowlistHosts []string `mapstructure:"allowlist_hosts"`
+	HMACKeyEnv       string   `mapstructure:"hmac_key_env"`
+	AllowlistHosts   []string `mapstructure:"allowlist_hosts"`
+	LogEncryptionKey string   `mapstructure:"log_encryption_key"`
+	EnableLogEncrypt bool     `mapstructure:"enable_log_encrypt"`
 }
 
 // ObservabilityConfig holds the observability configuration
@@ -115,13 +126,12 @@ func DefaultConfig() *Config {
 			DB:   0,
 		},
 		Workers: WorkersConfig{
-			Concurrency: 20,
-			Queues: []string{
-				"default:10",
-				"acme:default=10",
-				"beta:default=10",
-			},
-			Timeout: 60 * time.Second,
+			Concurrency:          20,
+			PartitionsID:         []string{"1"},
+			ThresholdPending:     1000,
+			ThresholdLatency:     30 * time.Second,
+			ThresholdUtilization: 0.95,
+			Timeout:              60 * time.Second,
 		},
 		Security: SecurityConfig{
 			HMACKeyEnv: "SCHEDULER_HMAC_KEY",

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hibiken/asynq"
+	"github.com/hinha/go-scheduler/internal/build"
 	"github.com/hinha/go-scheduler/internal/domain"
 	"go.uber.org/zap"
 )
@@ -43,11 +44,36 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 		return fmt.Errorf("failed to unmarshal payload: %w", err)
 	}
 
-	// Get the execution from the database
-	execution, err := h.executionRepo.FindByID(ctx, payload.ExecutionID)
-	if err != nil {
-		h.logger.Error("Failed to get execution", zap.Int64("execution_id", payload.ExecutionID), zap.Error(err))
-		return fmt.Errorf("failed to get execution: %w", err)
+	// Check if execution record exists (for scheduled tasks, ExecutionID might be 0)
+	var execution *domain.Execution
+	var err error
+
+	if payload.ExecutionID > 0 {
+		// Execution record already exists (manual run)
+		execution, err = h.executionRepo.FindByID(ctx, payload.ExecutionID)
+		if err != nil {
+			h.logger.Error("Failed to get execution", zap.Int64("execution_id", payload.ExecutionID), zap.Error(err))
+			return fmt.Errorf("failed to get execution: %w", err)
+		}
+	} else {
+		// Create execution record for scheduled task
+		execution = &domain.Execution{
+			ScheduleID: payload.RefId,
+			EnqueuedAt: time.Now(),
+			Status:     domain.ExecutionStatusEnqueued,
+			Attempt:    1,
+			SourceType: payload.SourceType,
+		}
+
+		if err := h.executionRepo.Create(ctx, execution); err != nil {
+			h.logger.Error("Failed to create execution record",
+				zap.Int64("schedule_id", payload.RefId),
+				zap.Error(err))
+			return fmt.Errorf("failed to create execution: %w", err)
+		}
+
+		// Update payload with the new execution ID for logging purposes
+		payload.ExecutionID = execution.ID
 	}
 
 	startTime := time.Now()
@@ -70,6 +96,13 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 		req.Header.Set(k, v)
 	}
 
+	req.Header.Set("User-Agent", "go-scheduler")
+	if req.Header.Get("User-Agent") == "" {
+		req.Header.Set("User-Agent", build.DefaultUA())
+	} else {
+		req.Header.Add("User-Agent", build.DefaultUA())
+	}
+
 	// Set the timeout from the payload
 	h.httpClient.Timeout = time.Duration(payload.Timeout) * time.Second
 
@@ -77,12 +110,6 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	if payload.IdempotencyKey != "" {
 		req.Header.Set("Idempotency-Key", payload.IdempotencyKey)
 	}
-
-	h.logger.Info("Executing HTTP request",
-		zap.String("url", payload.URL),
-		zap.String("method", payload.Method),
-		zap.Int64("schedule_id", payload.ScheduleID),
-		zap.Int64("execution_id", payload.ExecutionID))
 
 	// Execute the HTTP request
 	resp, err := h.httpClient.Do(req)
@@ -133,12 +160,6 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 
 	// Update execution in database
 	h.updateExecution(ctx, execution)
-
-	h.logger.Info("HTTP request completed",
-		zap.Int("status_code", resp.StatusCode),
-		zap.Duration("duration", duration),
-		zap.Int64("schedule_id", payload.ScheduleID),
-		zap.Int64("execution_id", payload.ExecutionID))
 
 	return nil
 }

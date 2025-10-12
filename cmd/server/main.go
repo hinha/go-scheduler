@@ -5,7 +5,6 @@ import (
 	"log"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -18,6 +17,7 @@ import (
 	"github.com/hinha/go-scheduler/internal/repository/redis"
 	"github.com/hinha/go-scheduler/internal/usecase"
 	"github.com/hinha/go-scheduler/pkg/config"
+	pkglogger "github.com/hinha/go-scheduler/pkg/logger"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	echoSwagger "github.com/swaggo/echo-swagger"
@@ -45,17 +45,17 @@ func main() {
 	cfg := config.LoadConfigWithDefaults("configs/app.yaml")
 
 	// Initialize logger
-	logger, err := zap.NewProduction()
+	logger, err := pkglogger.NewLogger(cfg.Server.Mode, cfg.Server.Logging.Encoding, cfg.Server.Logging.Level)
 	if err != nil {
-		log.Fatal("Failed to initialize logger:", err)
+		panic(err)
 	}
-	defer logger.Sync()
 
 	// Initialize database
 	db, err := postgres.NewDB(&postgres.DBConfig{
 		DSN:    cfg.Postgres.DSN, // Use DSN from the config
 		Schema: cfg.Postgres.Schema,
-	}, logger)
+		Debug:  cfg.Postgres.Debug,
+	}, logger.LogDB())
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
@@ -75,19 +75,29 @@ func main() {
 	redisClient := asynq.NewClient(asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password})
 	defer redisClient.Close()
 
-	// Parse queue weights from configuration
-	queueMap := parseQueueConfig(cfg.Workers.Queues)
+	// Initialize Asynq Scheduler
+	asynqScheduler := asynq.NewScheduler(
+		asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password},
+		&asynq.SchedulerOpts{
+			Logger: logger.LogQueue(),
+		},
+	)
 
 	asynqServer := asynq.NewServer(
 		asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password},
 		asynq.Config{
 			Concurrency: cfg.Workers.Concurrency,
-			Queues:      queueMap,
+			Queues:      buildUniformStages(cfg.Workers.PartitionsID),
+			Logger:      logger.LogQueue(),
 		},
 	)
 
-	// Initialize scheduler port
-	schedulerPort := redis.NewAsynqSchedulerPort(redisClient)
+	asynqIns := asynq.NewInspector(asynq.RedisClientOpt{Addr: cfg.Redis.Addr, DB: cfg.Redis.DB, Password: cfg.Redis.Password})
+	defer asynqIns.Close()
+
+	// Initialize scheduler port with both scheduler and client
+	schedulerPort := redis.NewAsynqSchedulerPort(asynqScheduler, redisClient, asynqIns)
+	defer schedulerPort.Cleanup()
 
 	// Initialize clock
 	clock := &domain.StandardClock{}
@@ -102,7 +112,7 @@ func main() {
 	listExecutionsUsecase := usecase.NewListExecutionsUsecase(executionRepo)
 
 	// Initialize scheduler manager
-	schedulerManager := scheduler.NewSchedulerManager(scheduleRepo, executionRepo, schedulerPort, clock, logger)
+	schedulerManager := scheduler.NewSchedulerManager(scheduleRepo, executionRepo, schedulerPort, clock, logger.LogScheduler())
 
 	// Initialize HTTP handlers
 	scheduleHandler := http.NewScheduleHandler(
@@ -116,16 +126,25 @@ func main() {
 	executionHandler := http.NewExecutionHandler(listExecutionsUsecase)
 
 	// Initialize worker
-	httpTaskHandler := worker.NewHTTPTaskHandler(executionRepo, logger)
+	httpTaskHandler := worker.NewHTTPTaskHandler(executionRepo, logger.LogJob())
 
 	// Create a mux to register task handlers
 	mux := asynq.NewServeMux()
+	mux.Use(pkglogger.AsynqMiddleware(logger.LogJob()))
 	mux.HandleFunc("http:execute", httpTaskHandler.HandleHTTPTask)
 
 	// Start the scheduler manager
 	if err := schedulerManager.Start(); err != nil {
 		logger.Fatal("Failed to start scheduler manager", zap.Error(err))
 	}
+
+	// Start Asynq scheduler in a goroutine
+	go func() {
+		logger.Info("Starting Asynq scheduler")
+		if err := asynqScheduler.Run(); err != nil {
+			logger.Fatal("Asynq scheduler failed", zap.Error(err))
+		}
+	}()
 
 	// Start Asynq server in a goroutine
 	go func() {
@@ -137,7 +156,7 @@ func main() {
 
 	// Setup Echo server
 	e := echo.New()
-	e.Use(middleware.Logger())
+	e.Use(pkglogger.EchoMiddleware(logger.LogHTTP(), cfg.Security.LogEncryptionKey, cfg.Security.EnableLogEncrypt))
 	e.Use(middleware.Recover())
 	// Serve static files
 	e.Static("/", "web")
@@ -165,6 +184,9 @@ func main() {
 
 	// Stop scheduler manager
 	schedulerManager.Stop()
+
+	// Stop Asynq scheduler
+	asynqScheduler.Shutdown()
 
 	// Stop Asynq server
 	asynqServer.Stop()
@@ -200,46 +222,13 @@ func setupRoutes(e *echo.Echo, scheduleHandler *http.ScheduleHandler, executionH
 	executions.GET("", executionHandler.ListExecutions)
 }
 
-// parseQueueConfig parses queue configuration strings and returns a map of queue name to weight
-func parseQueueConfig(queues []string) map[string]int {
-	queueMap := make(map[string]int)
-
-	for _, queueStr := range queues {
-		// Handle format: "queuename:weight" or "queuename=weight"
-		// For this example, we'll handle both colon and equals separators
-		var queueName, weightStr string
-
-		if colonIdx := strings.Index(queueStr, ":"); colonIdx != -1 {
-			queueName = queueStr[:colonIdx]
-			weightStr = queueStr[colonIdx+1:]
-		} else if equalsIdx := strings.Index(queueStr, "="); equalsIdx != -1 {
-			queueName = queueStr[:equalsIdx]
-			weightStr = queueStr[equalsIdx+1:]
-		} else {
-			// If no separator, assume it's a default queue with default weight
-			queueMap["default"] = 10
-			continue
-		}
-
-		// Find the weight number after the separator
-		// For format like "acme:default=10", we might need to handle this differently
-		if equalIdx := strings.Index(weightStr, "="); equalIdx != -1 {
-			// Handle format like "acme:default=10"
-			queueName = queueStr[:strings.Index(queueStr, "=")] // Extract queue name
-			weightStr = weightStr[equalIdx+1:]                  // Get the weight after the equals
-		}
-
-		// For now, we'll set a default weight of 10 for all queues
-		// In a real implementation, you would parse the weight string to int
-		// and handle any parsing errors
-		if queueName != "" {
-			queueMap[queueName] = 10
+func buildUniformStages(shardIDs []string) map[string]int {
+	out := make(map[string]int)
+	priorities := map[string]int{"default": 2, "low": 1, "medium": 3, "high": 4}
+	for _, id := range shardIDs {
+		for p, n := range priorities {
+			out[p+"-"+id] = n
 		}
 	}
-
-	if len(queueMap) == 0 {
-		queueMap["default"] = 10
-	}
-
-	return queueMap
+	return out
 }
