@@ -47,9 +47,12 @@ type RedisConfig struct {
 
 // WorkersConfig holds the worker configuration
 type WorkersConfig struct {
-	Concurrency  int           `mapstructure:"concurrency"`
-	PartitionsID []string      `mapstructure:"partitionsId"`
-	Timeout      time.Duration `mapstructure:"timeout"`
+	Concurrency          int           `mapstructure:"concurrency"`
+	PartitionsID         []string      `mapstructure:"partitionsId"`
+	Timeout              time.Duration `mapstructure:"timeout"`
+	ThresholdPending     int           `mapstructure:"threshold_pending"`
+	ThresholdLatency     time.Duration `mapstructure:"threshold_latency"`
+	ThresholdUtilization float64       `mapstructure:"threshold_utilization"`
 }
 
 // SecurityConfig holds the security configuration
@@ -123,9 +126,12 @@ func DefaultConfig() *Config {
 			DB:   0,
 		},
 		Workers: WorkersConfig{
-			Concurrency:  20,
-			PartitionsID: []string{"1"},
-			Timeout:      60 * time.Second,
+			Concurrency:          20,
+			PartitionsID:         []string{"1"},
+			ThresholdPending:     1000,
+			ThresholdLatency:     30 * time.Second,
+			ThresholdUtilization: 0.95,
+			Timeout:              60 * time.Second,
 		},
 		Security: SecurityConfig{
 			HMACKeyEnv: "SCHEDULER_HMAC_KEY",

@@ -17,10 +17,11 @@ redis:
 
 workers:
   concurrency: 20
-  queues:
-    - "default:10"
-    - "acme:default=10"
-    - "beta:default=10"
+  partitionsId: ["1", "2"]
+  thresholdPending: 1000
+  thresholdLatency: 30s
+  thresholdUtilization: 0.95
+  timeout: 60s
 
 security:
   hmac_key_env: "SCHEDULER_HMAC_KEY"
