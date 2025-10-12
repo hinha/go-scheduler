@@ -19,10 +19,10 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 COPY . .
 
 # Install swaggo CLI
-RUN go install github.com/swaggo/swag/v2/cmd/swag@latest
+#RUN go install github.com/swaggo/swag/v2/cmd/swag@latest
 
 # Generate docs (pastikan path main sesuai proyekmu)
-RUN swag init -g cmd/server/main.go -o docs --parseDependency
+#RUN swag init -g cmd/server/main.go -o docs --parseDependency
 
 # Build: sematkan metadata via ldflags (ARG biar bisa diisi dari workflow)
 ARG APP_VERSION=dev
