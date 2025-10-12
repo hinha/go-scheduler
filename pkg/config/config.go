@@ -47,9 +47,9 @@ type RedisConfig struct {
 
 // WorkersConfig holds the worker configuration
 type WorkersConfig struct {
-	Concurrency int           `mapstructure:"concurrency"`
-	Queues      []string      `mapstructure:"queues"`
-	Timeout     time.Duration `mapstructure:"timeout"`
+	Concurrency  int           `mapstructure:"concurrency"`
+	PartitionsID []string      `mapstructure:"partitionsId"`
+	Timeout      time.Duration `mapstructure:"timeout"`
 }
 
 // SecurityConfig holds the security configuration
@@ -123,13 +123,9 @@ func DefaultConfig() *Config {
 			DB:   0,
 		},
 		Workers: WorkersConfig{
-			Concurrency: 20,
-			Queues: []string{
-				"default:10",
-				"acme:default=10",
-				"beta:default=10",
-			},
-			Timeout: 60 * time.Second,
+			Concurrency:  20,
+			PartitionsID: []string{"1"},
+			Timeout:      60 * time.Second,
 		},
 		Security: SecurityConfig{
 			HMACKeyEnv: "SCHEDULER_HMAC_KEY",

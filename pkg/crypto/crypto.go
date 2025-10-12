@@ -3,9 +3,11 @@ package crypto
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/md5"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"io"
 )
@@ -83,4 +85,10 @@ func Decrypt(ciphertext string, key string) (string, error) {
 	stream.XORKeyStream(ciphertextBytes, ciphertextBytes)
 
 	return string(ciphertextBytes), nil
+}
+
+// HashJSON returns the md5 hash.
+func HashJSON(payload []byte) string {
+	hash := md5.Sum(payload)
+	return hex.EncodeToString(hash[:])
 }
