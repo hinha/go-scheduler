@@ -2,6 +2,7 @@ package domain
 
 // HTTPTaskPayload represents the payload for HTTP tasks processed by Asynq workers
 type HTTPTaskPayload struct {
+	ScheduleID     string            `json:"schedule_id"`
 	JobID          string            `json:"job_id"`
 	RefId          int64             `json:"ref_id"`
 	ExecutionID    int64             `json:"execution_id"`

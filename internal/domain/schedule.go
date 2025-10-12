@@ -24,8 +24,8 @@ type Schedule struct {
 	UniqueWindow    time.Duration     `json:"unique_window"`
 	Status          string            `json:"status"` // ACTIVE or PAUSED
 	Tags            []string          `json:"tags"`
-	CreatedAt       time.Time         `json:"created_at"`
-	UpdatedAt       time.Time         `json:"updated_at"`
+	CreatedAt       time.Time         `json:"-"`
+	UpdatedAt       time.Time         `json:"-"`
 }
 
 // ScheduleStatus constants

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hibiken/asynq"
+	"github.com/hinha/go-scheduler/internal/build"
 	"github.com/hinha/go-scheduler/internal/domain"
 	"go.uber.org/zap"
 )
@@ -93,6 +94,13 @@ func (h *HTTPTaskHandler) HandleHTTPTask(ctx context.Context, t *asynq.Task) err
 	// Set headers
 	for k, v := range payload.Headers {
 		req.Header.Set(k, v)
+	}
+
+	req.Header.Set("User-Agent", "go-scheduler")
+	if req.Header.Get("User-Agent") == "" {
+		req.Header.Set("User-Agent", build.DefaultUA())
+	} else {
+		req.Header.Add("User-Agent", build.DefaultUA())
 	}
 
 	// Set the timeout from the payload

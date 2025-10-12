@@ -2,29 +2,35 @@ package redis
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"sync"
 	"time"
 
 	"github.com/hibiken/asynq"
 	"github.com/hinha/go-scheduler/internal/domain"
+	"github.com/hinha/go-scheduler/pkg/config"
+	"github.com/hinha/go-scheduler/pkg/generator"
 )
 
 // AsynqSchedulerPort implements the SchedulerPort interface using Asynq
 type AsynqSchedulerPort struct {
 	scheduler *asynq.Scheduler
 	client    *asynq.Client
+	inspector *asynq.Inspector
 	// Track registered schedules to manage them
 	registeredSchedules map[string]string // map[scheduleID]entryID
 	mu                  sync.RWMutex
 }
 
 // NewAsynqSchedulerPort creates a new Asynq-based scheduler port
-func NewAsynqSchedulerPort(scheduler *asynq.Scheduler, client *asynq.Client) *AsynqSchedulerPort {
+func NewAsynqSchedulerPort(scheduler *asynq.Scheduler, client *asynq.Client, inspector *asynq.Inspector) *AsynqSchedulerPort {
 	return &AsynqSchedulerPort{
 		scheduler:           scheduler,
 		client:              client,
+		inspector:           inspector,
 		registeredSchedules: make(map[string]string),
 	}
 }
@@ -32,7 +38,7 @@ func NewAsynqSchedulerPort(scheduler *asynq.Scheduler, client *asynq.Client) *As
 func (a *AsynqSchedulerPort) EnqueueHTTP(ctx context.Context, schedule *domain.Schedule, executionID int64, sourceType string) error {
 	// Prepare the payload
 	payload := &domain.HTTPTaskPayload{
-		JobID:          schedule.UUID,
+		ScheduleID:     schedule.UUID,
 		RefId:          schedule.ID,
 		ExecutionID:    executionID,
 		Tenant:         schedule.Tenant,
@@ -98,7 +104,7 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 	// Create a task that will be executed periodically
 	// The task payload includes schedule info for the worker
 	payload := &domain.HTTPTaskPayload{
-		JobID:          schedule.UUID,
+		ScheduleID:     schedule.UUID,
 		RefId:          schedule.ID,
 		ExecutionID:    0, // Will be set when the task is actually executed
 		Tenant:         schedule.Tenant,
@@ -111,6 +117,10 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 		IdempotencyKey: fmt.Sprintf("%d_%d", schedule.ID, time.Now().Unix()),
 	}
 
+	if ids, err := generator.GenerateUUIDv4(); err == nil {
+		payload.JobID = ids
+	}
+
 	payloadBytes, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("failed to marshal payload: %w", err)
@@ -118,9 +128,22 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 
 	task := asynq.NewTask("http:execute", payloadBytes)
 
+	picker := NewPicker(a.inspector, Threshold{
+		PendingHigh:     config.AppCfg.Workers.ThresholdPending,
+		LatencyHigh:     config.AppCfg.Workers.ThresholdLatency,
+		UtilizationHigh: config.AppCfg.Workers.ThresholdUtilization,
+	})
+
+	qName, err := picker.PickQueue(ctx, "default", len(config.AppCfg.Workers.PartitionsID), schedule.UUID)
+	if err != nil || qName == "" {
+		// super-safe fallback: consistent hash
+		qName = shardByKey("default", len(config.AppCfg.Workers.PartitionsID), schedule.UUID)
+	}
+
 	// Set options for the scheduled task
 	opts := []asynq.Option{
-		asynq.Queue(fmt.Sprintf("%s:%s", schedule.Tenant, schedule.Queue)),
+		//asynq.Queue(fmt.Sprintf("%s:%s", schedule.Tenant, schedule.Queue)), // TODO - delete
+		asynq.Queue(qName),
 		asynq.MaxRetry(schedule.MaxRetry),
 		asynq.Timeout(schedule.AttemptTimeout),
 	}
@@ -152,6 +175,20 @@ func (a *AsynqSchedulerPort) RegisterSchedule(ctx context.Context, schedule *dom
 	return nil
 }
 
+// Cleanup unregisters all schedules from the asynq.Scheduler
+func (a *AsynqSchedulerPort) Cleanup() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	for scheduleID, entryID := range a.registeredSchedules {
+		if err := a.scheduler.Unregister(entryID); err != nil {
+			return err
+		}
+		delete(a.registeredSchedules, scheduleID)
+	}
+	return nil
+}
+
 // UnregisterSchedule unregisters a schedule from the asynq.Scheduler
 func (a *AsynqSchedulerPort) UnregisterSchedule(scheduleID string) error {
 	a.mu.Lock()
@@ -170,4 +207,16 @@ func (a *AsynqSchedulerPort) UnregisterSchedule(scheduleID string) error {
 	delete(a.registeredSchedules, scheduleID)
 
 	return nil
+}
+
+func Propagate(prefix string, stages int) (string, error) {
+	if stages <= 0 {
+		return prefix + "-", fmt.Errorf("stages must be > 0")
+	}
+	n, err := rand.Int(rand.Reader, big.NewInt(int64(stages))) // 0..stages-1
+	if err != nil {
+		return prefix + "-", fmt.Errorf("rand: %w", err)
+	}
+	idx := int(n.Int64()) + 1 // 1..stages
+	return fmt.Sprintf("%s-%d", prefix, idx), nil
 }
