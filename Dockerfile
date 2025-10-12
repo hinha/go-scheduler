@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -X 'main.Env=${APP_ENV}' \
         -X 'main.Commit=${GIT_SHA}' \
         -X 'main.BuiltAt=${BUILT_AT}'" \
-      -o /out/app ./cmd/api/main.go
+      -o /out/app ./cmd/server/main.go
 
 
 #####################
@@ -58,7 +58,7 @@ RUN addgroup -S scheduler-admin && adduser -S scheduler-admin -G scheduler-admin
 WORKDIR /app
 
 # Salin artefak yang dibutuhkan saja
-COPY --from=builder /out/go-scheduler /app/go-scheduler
+COPY --from=builder /out/app /app/go-scheduler
 COPY --from=builder /app/docs /app/docs
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 
