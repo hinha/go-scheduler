@@ -79,12 +79,12 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT }}
             org.opencontainers.image.created=${{ env.BUILT_AT }}
 
-      - name: Build & Push (multi-arch)
+      - name: Build & Push
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           tags: ${{ steps.meta_prod.outputs.tags || steps.meta_dev.outputs.tags }}
           labels: ${{ steps.meta_prod.outputs.labels || steps.meta_dev.outputs.labels }}
           build-args: |
